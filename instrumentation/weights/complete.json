@@ -1,0 +1,43 @@
+{
+  "files": {
+    "model-00000-of-00002.safetensors": "16d0f997dcfc4462089d536bffe51b4bcea2f872f5c430be09ef8ed392312427",
+    "model-00001-of-00002.safetensors": "4fbe328ab445455d6f58dc73852b85873bd626986310abd91cd4d2ce3245eaea",
+    "model-00002-of-00002.safetensors": "a18106b209e9ab35c3406db4f6f12a927364a058b21e9d1373d682e20674b303",
+    "model.safetensors.index.json": "0e085b977c4c9942f85938828e8c989ed7d5cdabf852e4da6a67c116cd502cd1",
+    "gguf": "e7b273f9636059a689e3ddcab3716e4f65abe0143ac978e46673ad0e52d09efb"
+  },
+  "numpy": "2.3.5",
+  "gguf": {
+    "general.architecture": "gptoss",
+    "general.file_type": 4,
+    "general.quantization_version": 2,
+    "gptoss.attention.head_count": 64,
+    "gptoss.attention.head_count_kv": 8,
+    "gptoss.attention.key_length": 64,
+    "gptoss.attention.layer_norm_rms_epsilon": 0.000009999999747378752,
+    "gptoss.attention.sliding_window": 128,
+    "gptoss.attention.value_length": 64,
+    "gptoss.block_count": 24,
+    "gptoss.context_length": 131072,
+    "gptoss.embedding_length": 2880,
+    "gptoss.expert_count": 32,
+    "gptoss.expert_used_count": 4,
+    "gptoss.feed_forward_length": 2880,
+    "gptoss.rope.freq_base": 150000,
+    "gptoss.rope.scaling.factor": 32,
+    "gptoss.rope.scaling.original_context_length": 4096
+  },
+  "hf_count": 459,
+  "gg_count": 459,
+  "types": {
+    "0": 289,
+    "30": 98,
+    "39": 72
+  },
+  "bad": 0,
+  "scale_bad": 0,
+  "values": 20914757184,
+  "scales": 597196800,
+  "mismatched_tensors": 0,
+  "equal": true
+}

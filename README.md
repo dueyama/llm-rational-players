@@ -32,6 +32,8 @@ The API verification step rewrites three derived files: `api/summary.csv`, `api/
 
 ## Inspect the experiment
 
+[Check the 20B weights across GGUF and Safetensors](instrumentation/weights.md) · [Python code](instrumentation/game_weights.py) · [Recorded results](instrumentation/weights/complete.json). This optional CPU check requires the two model distributions. The report's [local protocol](https://dueyama.github.io/llm-rational-players/#local-protocol) describes its scope.
+
 [Measurement code](instrumentation/README.md) includes the 20B output-layer hook and the FP32 buffer probe. The [request inspector](scripts/request.mjs) prints the input for any numbered data row without transmitting it. Row numbers start at 1 after the CSV header.
 
 ```sh
