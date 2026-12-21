@@ -2,7 +2,7 @@
 
 *The Effects of Inference Engines, Action Presentation, and Reasoning Effort on Strategic Choice*
 
-Research report · 21 December 2026
+Research report · 21 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
 
 <a id="abstract" name="abstract"></a>
 
