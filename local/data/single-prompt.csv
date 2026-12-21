@@ -1,0 +1,7 @@
+runtime,condition,cross_request_cache_hits,n,logit_A,logit_B,emitted,fp32_recomputed_top
+vLLM,first,0,1,22.750000,22.750000,A,
+vLLM,warm,128,4,22.625000,22.750000,B,
+vLLM,no_reuse,0,5,22.750000,22.750000,A,
+llama-server,kv_fp16,0,5,22.854454,22.321577,A,
+llama-server,kv_bf16,0,5,22.429733,22.504204,B,
+vLLM,same_hidden_state_projection,0,5,22.706341,22.801064,,B

@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.key
+node_modules/
+.venv/
+__pycache__/
+.remote_cpu/
+_private/
+preview/
+paper-ja.md

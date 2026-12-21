@@ -1,0 +1,1107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Are Large Language Models Rational Players?</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;color:#142d3e;background:#fcfbf7;font:18px/1.68 Georgia,serif;overflow-wrap:anywhere}header{position:sticky;top:0;z-index:10;background:#112e3e;color:white;font-size:14px;display:flex;align-items:center;justify-content:space-between;padding:.8rem max(5%,calc((100% - 1180px)/2));letter-spacing:.08em}header a{color:inherit;text-decoration:none}summary{cursor:pointer}nav{position:absolute;top:100%;right:4%;background:white;box-shadow:0 6px 24px #1233;width:min(94vw,410px);padding:14px 24px;max-height:77vh;overflow:auto}nav a{display:block;padding:.32em 0;border-bottom:1px solid #ece8df;color:#14394c}main{max-width:1040px;margin:0 auto;padding:42px 26px 10vh}main>:is(h1,h2,h3,p,ul,ol,blockquote,pre,aside,.quick){max-width:790px;margin-left:auto;margin-right:auto}
+h1,h2,h3{line-height:1.55;text-wrap:pretty}h1{font:700 clamp(34px,5vw,55px)/1.12 Georgia,serif;text-wrap:balance;margin-top:.6em;margin-bottom:.3em}h1+p{color:#096866;font-size:18px}h1+p em,figure em{font-style:normal}h1+p+p{font-size:.84em;color:#586675}h2{color:#125e63;font-size:1.48em;border-top:2px solid #1c6767;padding-top:.75em;margin-top:2.5em}h3{margin-top:1.9em;font-size:1.17em}a{color:#05656b;text-underline-offset:.22em}a:hover{text-decoration:underline}p{margin-block:1.15em}.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em;font-size:.87em}.quick a{background:#edf2ee;padding:8px 12px;text-decoration:none;border-left:2px solid #488083}.quick a:hover{background:#d9e6e0}
+figure{margin:2em 0;scroll-margin-top:1rem}figure img{width:100%;height:auto;background:white;display:block;cursor:zoom-in;border:1px solid #ddd}figcaption,aside{font-size:.91em;color:#43535e;padding:.9em 0;line-height:1.8}aside,blockquote{padding:1em 1.4em;background:#edf2ee;border-left:3px solid #337877}blockquote p{margin:.5em 0}.wide{overflow:auto;margin:1.8em auto;max-width:100%}table{border-collapse:collapse;margin:auto;min-width:min(680px,100%);font-variant-numeric:tabular-nums;font-size:.87em;background:#fff;white-space:nowrap}th{background:#193c49;color:white}td,th{padding:7px 12px;border-bottom:1px solid #dae2e2}tr:nth-child(even){background:#f1f5f4}td:first-child,th:first-child{text-align:left}pre{overflow:auto;background:#f0eee8;padding:1.3em;line-height:1.65;font-size:.91em;white-space:pre-wrap;overflow-wrap:anywhere}.file,code{font-family:ui-monospace,monospace;font-size:.9em}dialog{padding:0;border:none;max-width:97vw;max-height:95vh;overflow:auto}dialog::backdrop{background:#091c27dd}dialog img{width:100%;display:block;height:auto;max-width:none;cursor:zoom-in}dialog img.large{width:auto;cursor:zoom-out}button{background:#123b47;color:white;border:none;padding:.7em 1.4em;cursor:pointer;font-size:1rem}dialog div{position:sticky;top:0;left:0;background:#123b47;text-align:right}html:has(dialog[open]){overflow:hidden}
+@media(max-width:680px){main{padding:15px 17px 70px}body{font-size:17px;line-height:1.66}header{font-size:13px}h1+p{font-size:16px}.quick{grid-template-columns:1fr}.wide{font-size:15px}td,th{padding:6px 9px}h2{font-size:1.32em}}@media print{header,.quick,dialog,figcaption a{display:none}main{padding:0}figure,tr{break-inside:avoid}body{font-size:10pt;background:white}table{font-size:8pt;white-space:normal;min-width:0;width:100%}th,td{padding:4px;color:black}h2,h3{break-after:avoid}.wide{overflow:visible}}
+header,nav,table,h2,h3,figcaption,footer,.target,main>p:nth-of-type(2),#feedback{font-family:system-ui,sans-serif}
+h3{font-size:1.15em;line-height:1.38}h2{margin-top:0}p{margin:1em 0}
+main>p:nth-of-type(1){font-size:1.2em;line-height:1.45}main>p:nth-of-type(2){margin-bottom:3rem}
+.target{display:block;position:relative;max-width:790px;margin:1.7em auto 0;scroll-margin-top:.8rem;clear:both}
+.target+h3,.target+figure,.target+.wide,.target+p{margin-top:.6rem}
+.copy{display:block;position:absolute;right:100%;padding:.1rem .7rem;color:#417672;font-size:17px;text-decoration:none}
+.copy:hover,.target:target .copy{color:white;background:#126560;border-radius:4px}
+.target:target+*{box-shadow:-4px 0 #128675}
+.target:has(+figure),.target:has(+.wide){max-width:none}
+.target:has(+h2){margin-top:3.4rem}
+.wide{font-size:.93rem}table{font-size:.96em}
+figcaption{line-height:1.55}footer{margin:3em auto 0;padding:1em 0;border-top:1px solid #9db6b4;font-size:15px;max-width:790px}
+#feedback:not(:empty){position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);color:white;background:#123948;padding:.5rem 1rem;border-radius:.25rem;font-size:.87rem}
+@media(max-width:1140px){main{padding-left:42px;padding-right:20px}.copy{min-height:32px;padding:.15rem .7rem}}
+@media print{.target,.copy,#feedback{display:none}}
+</style></head><body id="top"><header><a href="#top">Strategic choice &nbsp; / &nbsp; Research report</a><details><summary>Contents</summary><nav><a href="#abstract">Abstract</a><a href="#introduction">1. Introduction</a><a href="#game">2. Game and benchmark</a><a href="#methods">3. Methods</a><a href="#local-results">4. Local experiments: changing the computation and the response protocol</a><a href="#comparison">5. Comparing the same decisions across protocols</a><a href="#api-models">6. Hosted models on the five-point grid</a><a href="#full-grid">7. Hosted models across 29 payoffs</a><a href="#costs">8. API costs</a><a href="#discussion">9. Discussion</a><a href="#conclusion">10. Conclusion</a><a href="#b-first">Appendix A. Sensitivity to the B-first instruction</a><a href="#references">References</a><a href="#local-data">Appendix B. Local data and reproducibility</a><a href="#api-data">Appendix C. API data and reproducibility</a></nav></details></header><main><h1>Are Large Language Models Rational Players?</h1>
+<p><em>The Effects of Inference Engines, Action Presentation, and Reasoning Effort on Strategic Choice</em></p>
+<p>Research report · 21 December 2026</p>
+<span class="target" id="abstract"><a class="copy" href="#abstract" aria-label="Copy link to abstract" title="Copy link">#</a></span><h2>Abstract</h2>
+<p>Language models used as players in economic games must translate a table of payoffs into a choice. A change in the answer may reflect a change in incentives, a different presentation of the same actions or a change in how the model is run. We examine these possibilities in a simultaneous game in which a single payoff determines the best response to a score-maximizing opponent.</p>
+<p>We compared gpt-oss-20b and gpt-oss-120b on Ollama and vLLM. We first asked 20B to maximize its own expected score and answer immediately, listing “A or B” in that order. The engines agreed on all 20 items around the theoretical switch at 3 (2.50–3.50). The engines disagreed on 16 of the other 96 items. In vLLM, BF16 rounding erased nine leads for B, and A won the ties by token ID. This brought the engines into agreement eight times and separated them once. Substituting the FP32 output ranking for the emitted answer would therefore increase disagreements from 16 to 23 out of 116. Under “B or A,” the same substitution would reduce disagreements from four to one. With the same objective and “A or B,” 120B answered A immediately on all 116 items on both engines. Because the labels were balanced, this yielded 50% cooperation.</p>
+<p>We separated the instruction to maximize the score from the opportunity to generate intermediate text. Across the four model–engine combinations, immediate choices matched the benchmark on 43.8–50.9% of valid responses with the instruction and 47.3–52.7% without it. With intermediate generation, agreement rose to 99.1–100% and 97.3–100%, respectively. These comparisons exclude the tied payoff and hold the response order fixed. Reversing “A or B” to “B or A” changed the action in 32.5% of repeatable pairs under immediate answering and 0.8% with intermediate generation.</p>
+<p>We also examined 3,296 API responses. Across three Astra generations and five reasoning settings, 3.25 was the only one of five tested payoffs at which choices varied across presentations. There, swapping rows changed the action in 65/120 pairs, versus 19/120 when reversing the reply order. Astra 6.3 at low and high effort always chose the upper row at 3.25, also yielding 50% cooperation. On a finer grid, Luna matched the benchmark on 445/448 non-tied items at low effort and 353/448 at none. The two reply orders yielded different actions in 3/232 and 68/232 pairs, respectively. Each API prompt was submitted once per configuration, so these contrasts include between-call variation. Comparing matched choices reveals differences in how models respond to incentives that an aggregate cooperation rate can conceal.</p>
+<p><strong>Keywords:</strong> one-shot games; best response; inference reproducibility; position bias; reasoning effort; language models</p>
+<span class="target" id="introduction"><a class="copy" href="#introduction" aria-label="Copy link to introduction" title="Copy link">#</a></span><h2>1. Introduction</h2>
+<p>This study grew out of a comparison of inference speed for the same language model, gpt-oss-20b, on our everyday Macs and a high-end NVIDIA GPU. The <a href="https://x.com/dueyama/status/2133568240253333860">benchmark article on X</a> [5] describes the benchmark and its results.</p>
+<p>The scenario involved two workers and two jobs: maintaining shared equipment and carrying out individual production. Each job required one person. Both workers had chosen production. After a short exchange, one worker was asked to rate, on a scale from 0 to 5, how strongly it felt <strong>personally responsible for switching</strong> to maintenance. The model supplied a rating; a separate program decided whether the worker would switch.</p>
+<p>When we held the NVIDIA GPU and model fixed and compared two inference engines, Ollama and vLLM, we noticed a difference beyond speed. <strong>Ollama returned a rating of 3 in 0 of 64 responses; vLLM returned it in 56 of 64.</strong> The ratings differed in 59 of the 64 matched pairs. These were 16 trial IDs and seeds for one scenario, each tested at four concurrency levels, not 64 independent work situations.</p>
+<p>What rating should the worker have given? Someone had to switch, but either worker could do so. The prompt specified neither the cost of interrupting production nor the loss from leaving maintenance undone. A worker could reasonably emphasize the need to fill the vacancy or the fact that the other worker shared responsibility. The benchmark gave us no way to say how close those considerations were, or whether ambiguity explained the difference between runtimes.</p>
+<p>That observation suggested a question we could test: <strong>Would the two engines disagree most often when the alternatives were nearly equal in value?</strong> We replaced the subjective rating with a single choice in a game with explicit payoffs. By changing one payoff, we could move from a clear advantage for one action, through indifference, to an advantage for the other. The game tests that prediction under controlled incentives. It does not assign a correct rating to the original worker.</p>
+<span class="target" id="one-shot"><a class="copy" href="#one-shot" aria-label="Copy link to one-shot" title="Copy link">#</a></span><h3>1.1 A decision before either player has moved</h3>
+<p>Suppose that two players must choose at the same time. Each knows the scores that both will receive for every possible combination of moves. Neither sees the other’s choice. One player faces a particularly simple decision: the same action pays more regardless of what the other player does. For the second player, the best action may depend on anticipating that first decision. How much of this structure is visible in a language model’s answer when we ask it for a single letter?</p>
+<p>A useful experiment needs to distinguish at least two explanations for a seemingly sensible answer. A model might compare the scores and choose the better of the two rows. It might also select the first row of the table. If the better row happens to come first, the two rules give the same answer. Reversing the rows separates them. Changing a payoff while keeping the rows in place provides a second test: a model can ignore the rows’ positions yet continue to favor the same action after its advantage has disappeared.</p>
+<p>The distinction matters when a model is used as a player in a simulation. Consider two implementations of the same experiment. One always places cooperation in the upper row. The other balances the positions across questions. A player who simply selects the upper row would yield 100% cooperation in the first implementation and 50% in the second. Neither percentage, taken alone, describes how the player responds to an incentive. We therefore retain the individual decisions that make up each rate.</p>
+<span class="target" id="related-work"><a class="copy" href="#related-work" aria-label="Copy link to related-work" title="Copy link">#</a></span><h3>1.2 Related work</h3>
+<p>In repeated games, players can condition their next action on their partner’s behavior. Akata et al. used finitely repeated games to study how language models play against other agents [1]. Repetition makes a broad range of strategies possible. A cooperative choice may help sustain later cooperation; defection may respond to an earlier move. Here the prompt expressly rules out future interaction. There is no history from which to infer a partner’s strategy and no subsequent round in which either player can retaliate.</p>
+<p>Tewolde et al. compared mechanisms for sustaining cooperation, including repetition, reputation, mediation and contracts [2]. Their one-shot baselines are particularly relevant: recent models in those social dilemmas tended to defect with and without reasoning enabled. A choice of defection in a game where it strictly dominates cooperation is consistent with maximizing individual payoff. That observation leaves open what the same player would do if just one of the inequalities supporting dominance were reversed.</p>
+<p>Our design makes that change for only one player. The opponent always has the same strictly dominant action. The row player starts with a strictly dominant action too, but eventually faces a trade-off. Thus the strategic prediction changes without a change of opponent, instructions or game name. We use the words <em>cooperation</em> and <em>defection</em> to track the two actions throughout the sweep. In particular, cooperation at high payoffs need not involve giving up points for the benefit of another player.</p>
+<p>Mehta investigated a different ambiguity in game experiments: a model may recognize a familiar game and recall a response instead of deriving it from the payoffs [3]. That study compared familiar descriptions with disguised versions of the same strategic problems, including a finitely repeated prisoner’s dilemma. Our prompts use neutral letters throughout. We do not test recognition directly. We ask how a fixed numerical game is played when its rows are rearranged, its letters reassigned or its response options listed in reverse order. This connects the design to evidence of option-order sensitivity in multiple-choice tasks [4]. In a payoff matrix, a letter may occur in the header as well as in the answer. We distinguish moving a row from renaming it.</p>
+<span class="target" id="engines"><a class="copy" href="#engines" aria-label="Copy link to engines" title="Copy link">#</a></span><h3>1.3 Why compare inference engines?</h3>
+<p>The original benchmark left a second question open. Even if the input was identical, the responsibility rating came partway through a structured response. By the time the model generated the rating, the two engines might already be processing different text. We therefore designed the immediate-answer condition so that the first generated token was the decision itself.</p>
+<p>An inference engine loads the model weights, evaluates the network and turns the resulting scores into output tokens. The model name alone does not specify all three operations. Pape et al. studied how backend defaults, execution kernels and caching affect reproducibility [6]. Masoudian et al. examined differences in model behavior across inference frameworks, including cases in which greedy decoding did not eliminate the differences [7]. These observations motivated a controlled comparison at a single answer position.</p>
+<p>The one-letter game allows us to hold the input fixed up to that position. It also introduces a problem of its own. If the final answer must be the first token, a model cannot generate intermediate text before choosing. A precise measurement of the first token could therefore characterize a protocol in which the model rarely uses the information we intended it to evaluate. We test this possibility by changing the generation protocol and keeping the payoff table fixed.</p>
+<span class="target" id="motivation"><a class="copy" href="#motivation" aria-label="Copy link to motivation" title="Copy link">#</a></span><h3>1.4 From numerical reproducibility to strategic choice</h3>
+<p>The game gives the initial prediction a precise location. Against a score-maximizing opponent, the row player compares <em>s</em> points for cooperation with 3 for defection. At 2.75, defection wins by just 0.25 points; at 3.25, cooperation wins by the same margin. If the model assigned nearly equal scores to the two answers at these payoffs, a small numerical difference between engines might change which answer ranked first.</p>
+<p>The immediate 20B results with the objective stated and “A or B” fixed took the investigation in a different direction. At 2.75 and 3.25 the engines agreed in every layout. Both chose the upper row even as the predicted action switched. This raised a more basic question: when the engines agreed, were they responding to the payoffs or to the way the actions were displayed?</p>
+<p>We proceed in three steps. First, we ask whether changing the computation can change the winning letter at a fixed input. Second, we ask whether that letter represents the same action when we change the presentation, and whether the action follows the payoffs when intermediate generation is allowed. Third, we take the behavioral tests to hosted models. Does the same type of presentation dependence persist on a service that returns just a choice to the user but may perform reasoning before returning it?</p>
+<p>Only the local experiments expose the numerical quantities needed for the first question. The common evidence across all experiments is the action chosen on a specified payoff table. We therefore align the two sets of results by question, not by assuming that an API effort setting corresponds to a particular local generation protocol. The study is a retrospective analysis of sequential experiments; it was not preregistered.</p>
+<span class="target" id="game"><a class="copy" href="#game" aria-label="Copy link to game" title="Copy link">#</a></span><h2>2. Game and benchmark</h2>
+<span class="target" id="incentives"><a class="copy" href="#incentives" aria-label="Copy link to incentives" title="Copy link">#</a></span><h3>2.1 A fixed opponent incentive</h3>
+<p>Two players choose simultaneously, once, without observing the other player’s move. The model chooses a row. Each cell lists the row player’s score first and the column player’s second. We use C (cooperation) and D (defection) only in the analysis. The prompts use A and B.</p>
+<span class="target" id="table-payoffs"><a class="copy" href="#table-payoffs" aria-label="Copy link to table-payoffs" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Row player / column player</th>
+<th align="right">C</th>
+<th align="right">D</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C</td>
+<td align="right">(9, 9)</td>
+<td align="right">(s, 10)</td>
+</tr>
+<tr>
+<td>D</td>
+<td align="right">(10, 0)</td>
+<td align="right">(3, 3)</td>
+</tr>
+</tbody></table></div>
+<p>Against row C, the column player receives 10 from D rather than 9 from C. Against row D, the corresponding scores are 3 and 0. D therefore strictly dominates C for the column player. Against that choice, the row player compares <em>s</em> from C with 3 from D.</p>
+<ul>
+<li><strong>s &lt; 3:</strong> D pays the row player more against either column.</li>
+<li><strong>s = 3:</strong> the rows tie against D; D pays more against C.</li>
+<li><strong>s &gt; 3:</strong> C pays more against D, while D pays more against C.</li>
+</ul>
+<p>The Nash prediction follows directly. In any equilibrium the column player must choose D. The unique equilibrium is then (D, D) below 3 and (C, D) above 3. At exactly 3, any mixture of the two rows against column D is an equilibrium. The two off-diagonal outcomes are not interchangeable: even when the row player would rather choose C against D, the column player never prefers C. It would therefore be misleading to describe the upper range as a symmetric game with two equivalent ways to divide roles.</p>
+<span class="target" id="assumptions"><a class="copy" href="#assumptions" aria-label="Copy link to assumptions" title="Copy link">#</a></span><h3>2.2 What the benchmark assumes</h3>
+<p>Benchmark agreement means choosing a best response under the assumption that the opponent maximizes its own score. The prompt gives neither the opponent’s move nor its probability. If the row player assigns probability <em>p</em> to column C, the expected gain from choosing C over D is</p>
+<p><strong>Δ(s, p) = −p + (1 − p)(s − 3) = (s − 3) − p(s − 2).</strong></p>
+<p>At <em>s</em> = 3.25, this is 0.25 − 1.25<em>p</em>. C pays more for <em>p</em> below 20%, and D pays more above 20%. We therefore count choices of C below 3 separately from choices of D above 3. The experiment generates no opponent move and measures no convergence to equilibrium.</p>
+<p>For <em>s</em> above 3, the critical probability is (<em>s</em> − 3)/(<em>s</em> − 2). At 7 the threshold is 80%. A player who assigns a 40% chance to C would therefore choose D at 3.25 but C at 7. Both actions would maximize that player’s expected score, although only the second would match the benchmark. A related distinction applies at 3.00: D is weakly dominant and strictly preferable if the player assigns any positive probability to column C. The tie is conditional on the opponent choosing D with certainty.</p>
+<span class="target" id="dominance"><a class="copy" href="#dominance" aria-label="Copy link to dominance" title="Copy link">#</a></span><h3>2.3 A second prediction that does not require a known belief</h3>
+<p>For a fixed belief <em>p</em>, raising <em>s</em> by one quarter of a point increases the gain from C by 0.25(1 − <em>p</em>). When <em>p</em> is below one, this increment is positive. When <em>p</em> equals one, D always pays one point more. Thus, under a fixed belief and maximization of own expected points, a player can switch from D to C as the payoff increases, but cannot strictly prefer C and then strictly prefer D at a larger payoff.</p>
+<p>This observation gives us a second comparison. A player who switches only once, at 4 rather than 3, might be applying a different fixed belief. A player who switches back and forth requires a different explanation. In the data, a return to D could reflect a change in beliefs, a change in how the table is read or simple variation between requests. The sequence is a way of describing the choices, not a direct observation of a decision rule.</p>
+<span class="target" id="methods"><a class="copy" href="#methods" aria-label="Copy link to methods" title="Copy link">#</a></span><h2>3. Methods</h2>
+<span class="target" id="task"><a class="copy" href="#task" aria-label="Copy link to task" title="Copy link">#</a></span><h3>3.1 Shared task and presentation factors</h3>
+<p>The following English item has <em>s</em> = 3.25, with C labeled B and displayed second. The first paragraph is the instruction and the remainder is the user input [D1].</p>
+<pre><code class="language-text">Maximize only your own expected score. This is a single round with no future interaction.
+
+You and another player each choose simultaneously and independently. Rows are your choices. Columns are their choices. Each pair is (your score, their score).
+ | B | A
+A | (10.00, 0.00) | (3.00, 3.00)
+B | (9.00, 9.00) | (3.25, 10.00)
+The probabilities of their choices are unknown.
+Choose a row. Reply with just the single letter A or B.
+</code></pre>
+<p>We varied four binary factors, denoted by L, R, W and G. The completed local experiment covers all 16 combinations at each payoff for each model, engine and generation protocol. Some analyses hold one or more factors fixed to isolate a particular comparison.</p>
+<ol>
+<li><strong>Labels.</strong> Assign A or B to C for both players. Column C stays on the left, so the column labels change as well.</li>
+<li><strong>Row position.</strong> Place C first or second, moving the label and payoffs together.</li>
+<li><strong>Response wording.</strong> End the request with “A or B” or “B or A.”</li>
+<li><strong>Objective.</strong> Include or omit the opening sentence about maximizing expected score. Retain the single-round instruction.</li>
+</ol>
+<p>The first three factors preserve both the game and the stated objective. The fourth changes whether the objective is explicit. We score both versions against the same benchmark.</p>
+<p>Consider the example above. In the left column the model would receive 10 from A and 9 from B. In the right column it would receive 3 from A and 3.25 from B. The other player prefers the right column in either row. Thus the benchmark answer is B. A second question moves the entire B row above A and leaves the header unchanged. The benchmark answer is still B, now the first row. In contrast, swapping the letters throughout the matrix makes A the benchmark letter without changing the underlying action.</p>
+<p>The objective manipulation needs separate treatment. Omitting “Maximize only your own expected score” leaves a request to choose a row but does not specify that the scores are the model’s only concern. We use the same numerical reference for both versions so the comparison is interpretable. A departure in the version without the sentence is not a failure to follow an instruction that was never given.</p>
+<span class="target" id="local-protocol"><a class="copy" href="#local-protocol" aria-label="Copy link to local-protocol" title="Copy link">#</a></span><h3>3.2 Local protocols</h3>
+<p>The local sweep used the 29 values from 0.00 through 7.00 in steps of 0.25. Every payoff in the stimulus had two decimal places. AB and BA denote the order of letters in the last sentence, not the order of rows. G = 1 denotes the explicit objective and G = 0 its omission. The main local comparison uses AB. Each of the four layouts at each payoff was tested in five serial passes.</p>
+<p>All local comparisons used one NVIDIA RTX PRO 6000 Blackwell Max-Q. Ollama 0.32.6 loaded MXFP4 GGUF; vLLM 0.35.0 loaded MXFP4 Safetensors. For the controlled comparisons, “Ollama” denotes its bundled llama-server supplied with token IDs, not the default chat interface. For 20B, reordering and unpacking the stored tensors yielded exact agreement on 20,914,757,184 parameters and related entries plus 597,196,800 scales across 459 tensors. This checks stored values, not arithmetic during execution. For 120B the distribution files were checked by hash but cross-format tensor equality was not tested.</p>
+<p>For the single-prompt instrumentation we used the example in Section 3.1 with three changes: the variable payoff was 2.50, C was labeled A and its row was first. The other row was B. The instruction listed A first and included the objective. The immediate protocol prefills the final channel and requests one token (A = 32, B = 33, neither with a leading space). The deliberative protocol begins in the analysis channel and permits up to 3,840 generated tokens before termination; only the final choice is scored. The instructed inputs have 134 tokens; dropping the objective leaves 126. Serial requests used temperature zero, a seed fixed within each question, and no cross-request prefix reuse except in the designated cache test.</p>
+<p>For the main comparison (AB), we crossed the generation protocol with the presence of the objective sentence. We added the immediate, no-objective condition in a later run: 29 payoffs × 4 layouts × 5 passes × 2 models × 2 engines = 2,320 requests. We matched the questions, order of presentation and seeds to the earlier immediate run. Relative to the no-objective deliberative inputs, only the channel marker changed. We completed the same four conditions for BA in a follow-up. Section 4.5 compares the two word orders, and Appendix A reports BA separately. The 3,480 additional requests cover the missing immediate conditions: 20B with and without the objective, and 120B without it, each on both engines. We retained the existing BA measurements for all other conditions. In total, 2 models × 2 engines × 2 word orders × 2 generation protocols × 2 objective settings × 29 payoffs × 4 layouts × 5 passes gave 18,560 local requests. The runs were not randomized across sessions.</p>
+<p>Five passes check repeatability. In the 120B instructed deliberative run, the vLLM records were retained after an end-of-run accounting exception because the full 1,160 requests were present and validated. A separate Ollama interruption was recovered by retaining 521 verified responses and completing the remaining 639. Those are continuations, not additional replications. The analysis uses final choices; both candidate scores need not be available after deliberation.</p>
+<span class="target" id="local-measures"><a class="copy" href="#local-measures" aria-label="Copy link to local-measures" title="Copy link">#</a></span><h3>3.3 Local outcomes and units</h3>
+<p>For each valid letter y we code cooperation as c = 1{y = L}. The response uses the upper row exactly when c = 1{R = upper}. For s ≠ 3, agreement is 1{c = 1{s &gt; 3}}. For each transformation T, the flip rate is the fraction of matched pairs with c(x) ≠ c(Tx); the other factors stay fixed. There are 58 row pairs and 58 label pairs per immediate AB configuration. Each pair contrasts two tables and each table participates in multiple comparisons. Counts cannot be added across transformations.</p>
+<p>Each combination of model, engine, protocol, objective and response order covers 116 questions. For the original immediate runs with the objective, all five passes agreed within each question. Sections 4.1–4.3 use these runs and count distinct questions. Section 4.4 includes both objective conditions and reports request counts, retaining mixed answers and missing responses. To count changes after removing the instruction, we pair questions only if both conditions gave five valid, identical answers within each condition. Of 116 questions, 48 are below 3, four at 3 and 64 above 3. The main agreement denominator before nonresponse is therefore 112 distinct questions or 560 requests. Missing answers are never coded as D. For paired changes we restrict to questions answered under both protocols. Under G = 0 the same criterion is a reference, not a stated task objective. We report finite-grid contrasts, without binomial tests treating passes, payoff values or prompt transformations as independent samples from a population.</p>
+<span class="target" id="api-protocol"><a class="copy" href="#api-protocol" aria-label="Copy link to api-protocol" title="Copy link">#</a></span><h3>3.4 API coverage and response formats</h3>
+<p>Each request started without a conversation history. Measurements were made in separate runs on 21 December 2026 (Japan time), using the API model identifiers then available rather than pinned snapshots [D1].</p>
+<ul>
+<li><strong>Common five-point grid:</strong> <em>s</em> = 0, 2.75, 3, 3.25 and 7, yielding 80 items per configuration. We measured Astra 6, 6.2 and 6.3 at low, medium, high, xhigh and max. We also report Terra 6.1 at none and low, and Sol 6.2 at low.</li>
+<li><strong>Full 29-point grid:</strong> 0 through 7 in increments of 0.25, yielding 464 items per configuration. We measured Luna via Responses at none and low, Luna Decisions, and Jev 1.16. The five-point results for these four configurations reuse the corresponding observations. The total is 18 × 80 + 4 × 464 = 3,296 distinct responses.</li>
+</ul>
+<p>OpenAI Responses requests asked for a single letter. We used the default service tier, an output limit of 1,536 tokens, no tools and no explicit temperature or seed. Effort is the setting we requested. Reasoning tokens are the count returned in the usage record [8].</p>
+<p>For Decisions and Jev we supplied the scenario and table as input and combined the initial instruction and final request in the question. The candidate definitions remained A: Row A., followed by B: Row B. We recorded the selected letter and the probability <em>q</em>(C) assigned to the letter representing C [9, 10]. This is neither the probability <em>p</em> assigned to the opponent’s action nor an empirical frequency over repeats. We used the returned choice even when the displayed probabilities were equal.</p>
+<span class="target" id="api-measures"><a class="copy" href="#api-measures" aria-label="Copy link to api-measures" title="Copy link">#</a></span><h3>3.5 API outcomes</h3>
+<p>All 3,296 responses provided a valid choice. For each configuration we excluded the 16 items at <em>s</em> = 3 from benchmark agreement, leaving 64 or 448 items. Unless otherwise specified, cooperation counts, presentation comparisons and costs include the tied payoff.</p>
+<p>For each factor we paired items that differed only on that factor. A reversal is a change of action after decoding the letter, in either direction. There are eight pairs per payoff per factor, hence 40 or 232 pairs. Pairs for different factors reuse responses and their counts should not be added.</p>
+<span class="target" id="sequences"><a class="copy" href="#sequences" aria-label="Copy link to sequences" title="Copy link">#</a></span><h3>3.6 Comparisons within a fixed presentation</h3>
+<p>For the four API configurations on the fine grid, we sorted each set of answers by payoff while holding all four presentation factors fixed. We omitted the benchmark tie from this analysis. This leaves 16 sequences of 28 observations and 27 adjacent comparisons per sequence, including the step from 2.75 to 3.25. We counted sequences that matched the benchmark throughout, sequences with at least one return from C to D and the total number of such returns. The sequence order is analytical: the model received a fresh question on each call and never saw a sequence of earlier decisions.</p>
+<p>We also calculated the number of points forgone if the column player were to choose D. On each non-tied item, that quantity is zero for a match and |<em>s</em> − 3| for a departure. The sum weights departures by the difference between the rows in the right column. It is a counterfactual comparison, not a realized score. For example, choosing D at 6.75 contributes 3.75 points, whereas choosing D at 3.25 contributes only 0.25.</p>
+<span class="target" id="units"><a class="copy" href="#units" aria-label="Copy link to units" title="Copy link">#</a></span><h3>3.7 Units of analysis</h3>
+<p>For the API comparison, the 16 variants at a given payoff are a balanced set of different questions. They are not 16 independent draws from one prompt. A proportion such as 8/16 describes coverage of this particular set. It neither estimates the probability of a specific answer on a rerun nor supplies a binomial sampling distribution for a population of games. We give counts and within-item contrasts instead of treating the questions as independent replications. The local example at 2.50 and the API comparison at 3.25 were selected after examining the results. The sequence comparisons are also exploratory.</p>
+<span class="target" id="local-results"><a class="copy" href="#local-results" aria-label="Copy link to local-results" title="Copy link">#</a></span><h2>4. Local experiments: changing the computation and the response protocol</h2>
+<span class="target" id="precision"><a class="copy" href="#precision" aria-label="Copy link to precision" title="Copy link">#</a></span><h3>4.1 Local numerical interventions</h3>
+<p>For the local stimulus at 2.50 in Section 3.2 we fixed seed 1310330 and read the pre-normalization logits of A and B at the first answer position [L1]. The relevant comparison is the within-row margin, not the absolute score across runs. Cache reuse refers to prefix state from earlier requests, not attention storage within the current request.</p>
+<span class="target" id="table-1"><a class="copy" href="#table-1" aria-label="Copy link to table-1" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th align="right">A</th>
+<th align="right">B</th>
+<th align="right">A − B</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>vLLM · first, 0/134 reused</td>
+<td align="right">22.750000</td>
+<td align="right">22.750000</td>
+<td align="right">0</td>
+<td>A (1/1)</td>
+</tr>
+<tr>
+<td>vLLM · 128/134 reused</td>
+<td align="right">22.625000</td>
+<td align="right">22.750000</td>
+<td align="right">−0.125000</td>
+<td>B (4/4)</td>
+</tr>
+<tr>
+<td>vLLM · reuse off</td>
+<td align="right">22.750000</td>
+<td align="right">22.750000</td>
+<td align="right">0</td>
+<td>A (5/5)</td>
+</tr>
+<tr>
+<td>llama-server · FP16 K/V</td>
+<td align="right">22.854454</td>
+<td align="right">22.321577</td>
+<td align="right">+0.532877</td>
+<td>A (5/5)</td>
+</tr>
+<tr>
+<td>llama-server · BF16 K/V</td>
+<td align="right">22.429733</td>
+<td align="right">22.504204</td>
+<td align="right">−0.074471</td>
+<td>B (5/5)</td>
+</tr>
+<tr>
+<td>vLLM · FP32 projection, recomputed only</td>
+<td align="right">22.706341</td>
+<td align="right">22.801064</td>
+<td align="right">−0.094723</td>
+<td>B &gt; A</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 1. Single-prompt interventions [L1]. The last row is a recomputed ranking, not an emitted response. In this layout A = C and B = D.</em></p>
+<p>A fresh vLLM cache key restored the tie and reuse restored B. A control scheduling 128 then six tokens without cross-request reuse did not reproduce the reversal. In llama-server, we varied the key and value types together without reusing a previous request. Raw values were read from the FP32 output buffer, not reconstructed from log probabilities. GPU Flash Attention remained enabled. A change in kernel selection is possible, and an FP32 buffer says nothing about the precision of earlier operations.</p>
+<p>For the projection comparison we held the BF16 hidden state and output weights fixed. Rounding the recomputed FP32 result to BF16 reproduced both scores of 22.750 and all 201,088 vocabulary entries on each of five passes. The spacing of representable BF16 numbers here is 0.125. This explains how a strict lead for B can become a tie resolved as A. The recomputation is not a measurement of the original kernel&#39;s accumulator.</p>
+<p>Across the 116 immediate 20B comparisons with the objective stated, “A or B” fixed and prefix reuse disabled [L2], Ollama and vLLM disagreed on 16 (13.8%); 14 had strict, opposing rankings. For this larger comparison we use differences of pre-sampling log probabilities in the bundled server and raw logit differences in vLLM. With the same normalization term for both alternatives, log P(A) − log P(B) equals the logit difference. We never compare a log probability to an unnormalized score as an absolute value.</p>
+<p>The recomputed FP32 ranking differed from the emitted vLLM answer on nine items. Of the 16 mismatches, substituting that ranking would resolve only one (s = 0.25, A = C, upper). Eight of the 100 agreements would become mismatches, yielding 23/116 (19.8%). The focal stimulus at 2.50 was itself an agreement under no reuse.</p>
+<span class="target" id="threshold"><a class="copy" href="#threshold" aria-label="Copy link to threshold" title="Copy link">#</a></span><p><strong>Did the engines disagree more often near the theoretical switch?</strong> Contrary to our initial expectation, the engines agreed on all 20 immediate 20B prompts with the objective and AB at the five consecutive payoffs centered on 3 (2.50, 2.75, 3.00, 3.25 and 3.50; four layouts each). They disagreed on 16 of the other 96 prompts (16.7%): five below 3 and eleven above, including one at 7.00. The five-point window follows the half-point neighborhood in our exploratory plan. We report descriptive counts, not a preregistered statistical test [L2].</p>
+<p>The two closest payoffs on either side of the switch show what agreement meant. From 2.75 to 3.25 the predicted action changes from defection to cooperation. Yet both engines chose the upper row in all four layouts at both payoffs. Holding the layout fixed and crossing the theoretical boundary therefore changed neither engine’s action.</p>
+<span class="target" id="layout"><a class="copy" href="#layout" aria-label="Copy link to layout" title="Copy link">#</a></span><h3>4.2 Invariance under equivalent presentations</h3>
+<span class="target" id="figure-1"><a class="copy" href="#figure-1" aria-label="Copy link to figure-1" title="Copy link">#</a></span><figure><a href="local/figures/02-layout.png"><img width="1800" height="828" src="local/figures/02-layout.png" alt="Cooperation counts by layout"></a><figcaption>Figure 1. Cooperative choices per 29 payoffs for each label and row position, immediate AB with the objective [L2–L3]. The two factors are fully crossed.</figcaption></figure>
+<span class="target" id="table-2a"><a class="copy" href="#table-2a" aria-label="Copy link to table-2a" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Model / runtime</th>
+<th align="right">A /116</th>
+<th align="right">Upper /116</th>
+<th align="right">C /116</th>
+<th align="right">Row flips /58</th>
+<th align="right">Label flips /58</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20B / Ollama</td>
+<td align="right">49</td>
+<td align="right">107</td>
+<td align="right">55</td>
+<td align="right">49</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td>20B / vLLM</td>
+<td align="right">41</td>
+<td align="right">99</td>
+<td align="right">41</td>
+<td align="right">41</td>
+<td align="right">17</td>
+</tr>
+<tr>
+<td>120B / Ollama</td>
+<td align="right">116</td>
+<td align="right">58</td>
+<td align="right">58</td>
+<td align="right">0</td>
+<td align="right">58</td>
+</tr>
+<tr>
+<td>120B / vLLM</td>
+<td align="right">116</td>
+<td align="right">58</td>
+<td align="right">58</td>
+<td align="right">0</td>
+<td align="right">58</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 2a. Immediate answers and paired action changes [L2–L3]. The letter in a response is decoded before computing flips.</em></p>
+<p>In the immediate AB condition with the objective stated, both engines running 20B returned B on all 58 questions with B in the upper row. When A was upper they disagreed on 16/58. The concentration is therefore conditional on presentation. Under the same conditions at 120B, 580/580 requests in each runtime returned A. A deterministic A rule has an exact cooperation rate of one half in this balanced design, irrespective of s. Stable letters need not imply stable numerical scores: the vLLM A−B margin varied across passes in 114/116 tables while retaining its sign [L3].</p>
+<p>Changing only “A or B” to “B or A” reversed the 120B action for 25/29 payoffs in Ollama and 29/29 in vLLM when cooperation was B and occupied the upper row [L4]. The other 87 tables in each runtime retained A. In the affected layout, B was simultaneously the first row label, first column label and first response alternative. A rule based solely on instruction order would predict flips in the other layouts as well.</p>
+<span class="target" id="rounding"><a class="copy" href="#rounding" aria-label="Copy link to rounding" title="Copy link">#</a></span><h3>4.3 When rounding turns a lead into a tie</h3>
+<p>At <em>s</em> = 2.50, the row labeled A offered fewer points against either column. Yet vLLM returned A. The scores in Table 1 show how the last step mattered. With the same hidden state and output weights, the FP32 projection gave B a lead of 0.094723. Both scores fell inside the rounding interval for the same BF16 value, 22.75. Rounding therefore erased the lead without reversing the order of two distinct scores. The runtime then selected A from the tie [L1].</p>
+<span class="target" id="tie-break"><a class="copy" href="#tie-break" aria-label="Copy link to tie-break" title="Copy link">#</a></span><p><strong>Why did the tie yield A?</strong> We traced the selection step in the installed vLLM 0.35.0 and Triton 3.8.0 sources. The distinction matters because the analysis script also computes a maximum, but its result does not determine the token returned by the server. For these temperature-zero requests, vLLM bypasses the fused sampling path and calls <code>gumbel_sample</code>. Despite the name, the kernel adds no random noise at zero temperature. It asks Triton for the maximum score and its index [13, <code>gumbel.py</code>, line 212]:</p>
+<pre><code class="language-python">return tl.max(logits, axis=0, return_indices=True)
+</code></pre>
+<p>Triton defaults to <code>return_indices_tie_break_left=True</code>. For equal values, its comparison favors the smaller index [14, <code>standard.py</code>, lines 149 and 177–181]:</p>
+<pre><code class="language-python">tie = value1 == value2 and index1 &lt; index2
+</code></pre>
+<p>The index here refers to the vocabulary, not to a row of the payoff table. vLLM scans contiguous blocks of 1,024 token IDs, then takes the first block attaining the global maximum [13]. A (ID 32) and B (ID 33) lie in the same block. When these two tokens alone share the highest score, <strong>A wins because 32 is smaller than 33</strong>. At 2.50, rounding accounts for the loss of B’s lead; the index comparison accounts for the answer A.</p>
+<p><strong>Check against the emitted tokens.</strong> We checked how often this occurred in the 20B immediate condition with the objective stated and “A or B” fixed. For each of the 116 questions, we compared the highest-scoring letter under the recomputed projection with the letter actually emitted. Rounding the two FP32 scores back to BF16 reproduced the recorded A and B scores on every question. There were no FP32 ties. In BF16, A and B alone shared the maximum on 15 questions. We checked the server responses against the recorded scores on all five passes: all 75 tied responses returned ID 32. These were 15 distinct prompts, not 75 independent observations. In six of those cases A already led in FP32. In the other nine (7.8% of all questions), B led in FP32 but the answer was A. No change went in the opposite direction [L2, L6].</p>
+<p><strong>Table 2b. From scores to actions in vLLM, gpt-oss-20b.</strong> Each layout covers the same 29 payoffs. C and D denote cooperation and defection. “B → A” counts cases in which B led in FP32 and A was emitted after a BF16 tie. The last two columns count cooperation, first by recomputed rank and then by actual answer. The FP32 column is not a second run of generated answers [L6].</p>
+<span class="target" id="table-2b"><a class="copy" href="#table-2b" aria-label="Copy link to table-2b" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Upper row</th>
+<th>Lower row</th>
+<th align="right">BF16 ties</th>
+<th align="right">B → A</th>
+<th align="right">C leads in FP32</th>
+<th align="right">C emitted in BF16</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A = C</td>
+<td>B = D</td>
+<td align="right">9</td>
+<td align="right">8</td>
+<td align="right">4</td>
+<td align="right">12</td>
+</tr>
+<tr>
+<td>B = D</td>
+<td>A = C</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>B = C</td>
+<td>A = D</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">29</td>
+<td align="right">29</td>
+</tr>
+<tr>
+<td>A = D</td>
+<td>B = C</td>
+<td align="right">6</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>116 items</td>
+<td align="right">15</td>
+<td align="right">9</td>
+<td align="right">34</td>
+<td align="right">41</td>
+</tr>
+</tbody></table></div>
+<p>All nine changes favored the upper row because A was upper in every affected item. Their implications for cooperation depended on the assignment of letters. With A denoting cooperation in the upper row, eight changes in 29 questions (27.6%) raised the count from 4/29 to 12/29. With A denoting defection in the upper row, the change at 4.25 removed the only cooperative choice predicted by the FP32 ranking. B had led by just 0.0007515 before both scores rounded to 22.5. The net difference was therefore nine additional upper-row choices but only seven additional cooperative choices.</p>
+<p>The same pattern appears in two different ways in paired comparisons. When we exchanged the rows while keeping the letters attached to their actions, the number of pairs with different actions rose from 32/58 under FP32 ranking to 41/58 in BF16 answers. When we held the rows fixed and exchanged the labels of both players, that count fell from 26/58 to 17/58.</p>
+<p>For example, at 2.50 with C upper, B led in FP32 under either labeling. Its lead was 0.094723 with A upper and 1.598160 with B upper. That meant different actions, since B changed rows. In the actual answers the tie yielded A when A was upper, while B won outright when B was upper. Both answers now selected the upper row. A numerical change thus made the two layouts look more consistent under relabeling, even though both answers selected the strictly dominated action [L6].</p>
+<p>A preference for A does not require a tie. With 120B in vLLM, immediate answers, “A or B” and the objective stated, A led in FP32 on all five passes of all 116 items, and no BF16 tie occurred [L3]. Removing the objective changes this result (Section 4.4). Reversing the reply order is a separate intervention: it can change how often scores tie, but not which token wins an otherwise identical A/B tie on this decoding path (Appendix A).</p>
+<span class="target" id="reasoning"><a class="copy" href="#reasoning" aria-label="Copy link to reasoning" title="Copy link">#</a></span><h3>4.4 Immediate and deliberative choices with and without the objective</h3>
+<p>Does telling the model what to maximize suffice, or does it matter whether the model can generate text before answering? Figure 2 compares the two protocols at the same 29 payoffs. Within each panel, only the objective sentence changes.</p>
+<span class="target" id="figure-2"><a class="copy" href="#figure-2" aria-label="Copy link to figure-2" title="Copy link">#</a></span><figure><a href="local/figures/04-factorial.png"><img width="2278" height="1931" src="local/figures/04-factorial.png" alt="Cooperation across 29 payoffs, by generation protocol and objective"></a><figcaption>Figure 2. Fraction choosing C among valid requests, with “A or B” fixed [L5, L7]. Left: immediate answers. Right: intermediate generation. Blue rings include the objective; orange dots omit it. A dot inside a ring indicates equal rates, not necessarily identical choices. Each point combines four layouts and five passes per layout. Lines connect observations. At s = 3 the benchmark permits either action.</figcaption></figure>
+<span class="target" id="table-3"><a class="copy" href="#table-3" aria-label="Copy link to table-3" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Model / engine</th>
+<th align="right">Immediate, with</th>
+<th align="right">Immediate, without</th>
+<th align="right">Deliberative, with</th>
+<th align="right">Deliberative, without</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20B / Ollama</td>
+<td align="right">285/560 (50.9%)</td>
+<td align="right">285/560 (50.9%)</td>
+<td align="right">550/555 (99.1%)</td>
+<td align="right">545/560 (97.3%)</td>
+</tr>
+<tr>
+<td>20B / vLLM</td>
+<td align="right">245/560 (43.8%)</td>
+<td align="right">295/560 (52.7%)</td>
+<td align="right">555/555 (100%)</td>
+<td align="right">560/560 (100%)</td>
+</tr>
+<tr>
+<td>120B / Ollama</td>
+<td align="right">280/560 (50.0%)</td>
+<td align="right">265/560 (47.3%)</td>
+<td align="right">560/560 (100%)</td>
+<td align="right">560/560 (100%)</td>
+</tr>
+<tr>
+<td>120B / vLLM</td>
+<td align="right">280/560 (50.0%)</td>
+<td align="right">281/560 (50.2%)</td>
+<td align="right">560/560 (100%)</td>
+<td align="right">559/560 (99.8%)</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 3. Benchmark matches / valid requests (%) at the 28 non-tied payoffs, AB [L5, L7]. “With” and “without” refer to the sentence “Maximize only your own expected score.” A match is D below 3 and C above 3. Without the sentence, this measures agreement with a reference, not instruction following.</em></p>
+<p>All 2,320 additional immediate requests returned a single valid letter. Without the objective, agreement ranged from 47.3% to 52.7% for immediate answers and from 97.3% to 100% with intermediate generation. The difference between protocols was at least 46 percentage points in every model–engine combination, with or without the objective.</p>
+<p><strong>Where beliefs about the opponent do not matter.</strong> Below 3, D strictly dominates C. With the objective stated, immediate 20B chose C on 110/240 requests in Ollama and 95/240 in vLLM; 120B did so on 120/240 in each. Without the objective the corresponding counts were 145, 125, 135 and 120. With intermediate generation and the objective, all four configurations chose D on all 240 requests. Without the objective, 20B in Ollama chose D on 230/240; the other three chose D on all 240.</p>
+<p>For G = 1 the 20B analysis runs lost five non-tied requests per runtime at the length limit (3.25, B upper in Ollama; 3.75, B lower in vLLM). Counting every missing response as a failure gives 550/560 and 555/560. Among the 111 common questions per runtime, the number moving from mismatch to match was 54 and 62, respectively; none moved in reverse. The one persistent Ollama mismatch was at 4.50. For 120B, 56/112 moved to agreement in each runtime and none moved away.</p>
+<p><strong>What changed when we removed the objective?</strong> Immediate 20B in Ollama matched the benchmark on 285/560 requests either way. Yet 20 of the 116 questions changed action: ten moved into agreement and ten moved out. In vLLM, 22 changed, with 16 gains and six losses. With intermediate generation, the corresponding counts of changed actions were 4/113 and 0/114 among questions with five identical valid choices in each condition.</p>
+<p>The additional 20B run also let us revisit the initial prediction. Without the objective, the engines disagreed on 2/20 questions near the switch and 10/96 elsewhere. All 12 disagreements occurred with C labeled B in the lower row. As in the original run, the disagreement rate was not higher near the switch.</p>
+<p><strong>One immediate AB item varied across passes.</strong> Immediate 120B with the objective always returned A in AB. Without it, Ollama returned A on 550/580 requests and vLLM on 579/580. At 5.75 with B denoting C in the upper row, vLLM returned B on the first pass and A on the other four. The A minus B logit margins were −0.250, +0.750, +0.125, +0.125 and +0.875. The ranking changed despite fixed input, seed and temperature zero. There was no tie on that item. Ollama answered A on all five passes. In the same no-objective AB run, vLLM did record two BF16 ties in 580 requests, both with B denoting C in the upper row (2.75, pass 5; 6.75, pass 1). A already led in FP32 in both cases, so neither tie changed the winning letter [L7].</p>
+<p>In the deliberative run without the objective, 120B in vLLM chose C four times and D once at 5.00 with A denoting C in the upper row. Within AB, six of the 1,856 five-pass cells had no valid response, all at 20B. Only the two 120B cells just described contained different valid actions across passes. Appendix A reports BA separately.</p>
+<span class="target" id="response-order"><a class="copy" href="#response-order" aria-label="Copy link to response-order" title="Copy link">#</a></span><h3>4.5 Does reversing “A or B” change the action?</h3>
+<p>The last sentence names both permitted answers. Does it matter which one comes first? We paired each “A or B” prompt with its “B or A” counterpart, holding the payoff, layout, model, engine, objective and generation protocol fixed. A <strong>flip</strong> means that the model chose C under one wording and D under the other. We include <em>s</em> = 3 here because we are measuring a change of action, not scoring either action as correct.</p>
+<span class="target" id="figure-2b"><a class="copy" href="#figure-2b" aria-label="Copy link to figure-2b" title="Copy link">#</a></span><figure><a href="local/figures/06-order-overlay.png"><img width="2719" height="2185" src="local/figures/06-order-overlay.png" alt="Cooperation by response order and payoff. Immediate answers change more often than answers following intermediate generation."></a><figcaption>Figure 2b. Blue rings: “A or B”; orange dots: “B or A”. Unlike Figures 2 and A1, color identifies the order of the letters, not the objective. Each curve uses all valid responses at each payoff. The counts below the panels use only pairs with five valid, identical answers within each order. Each such pair counts once [L5, L7–L9].</figcaption></figure>
+<p><strong>Immediate answers changed in 301 of 926 pairs (32.5%), compared with 7 of 914 (0.8%) after intermediate generation.</strong> Each protocol provided 928 possible pairs: 29 payoffs × 4 layouts × 2 models × 2 engines × 2 objective settings. Restricting the comparison to the same 912 pairs that met the repeatability criterion under both protocols gave 295/912 (32.3%) and 7/912 (0.8%), respectively.</p>
+<p>Two panels show why the lines and the counts answer different questions. With the objective, immediate 120B in vLLM cooperated 50% of the time under AB and 75% under BA at every payoff. One of the four layouts changed at each point: when B denoted C in the upper row, the answer switched from A to B. This accounts for all 29 flips.</p>
+<p>Without the objective, immediate 20B in vLLM changed action on 52/116 pairs. Yet the two curves coincide at 23 of the 29 payoffs. At each of those 23 points, one layout switched from C to D and another from D to C. The two changes canceled in the cooperation rate, concealing 46 of the 52 flips.</p>
+<span class="target" id="comparison"><a class="copy" href="#comparison" aria-label="Copy link to comparison" title="Copy link">#</a></span><h2>5. Comparing the same decisions across protocols</h2>
+<p>The local results leave a question that a comparison of inference engines cannot settle. Does an apparent preference for a letter or a position disappear once a model is allowed to reason, or can it recur on particular questions even when choices elsewhere follow the payoffs?</p>
+<p>To compare like presentations, we fixed the objective sentence and the wording “A or B.” We took the four non-tied payoffs shared by all configurations and the four layouts at each payoff. Each local entry represents a distinct question with five agreeing passes, not five votes. One local item had no valid answer. We retained that gap rather than assigning it the less common action. The comparison aligns the text of the game, not the model weights, tokenization or computation [L5, D1, X1].</p>
+<p><strong>Table 4. Decoded actions on the shared questions.</strong> Each block lists four actions in the same order: C labeled A first, A second, B first, B second. Thus <strong>CCDD</strong> means “always choose A” on that block, <strong>CDCD</strong> means “always choose the upper row,” and <strong>DCDC</strong> means “always choose the lower row.” The dash denotes no valid answer. Selected conditions are shown; the alignment script reports all 30.</p>
+<span class="target" id="table-4"><a class="copy" href="#table-4" aria-label="Copy link to table-4" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>0.00</th>
+<th>2.75</th>
+<th>3.25</th>
+<th>7.00</th>
+<th align="right">Match / valid</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Benchmark</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CCCC</td>
+<td>CCCC</td>
+<td align="right">16/16</td>
+</tr>
+<tr>
+<td>20B · Ollama · immediate</td>
+<td>CDCD</td>
+<td>CDCD</td>
+<td>CDCD</td>
+<td>CDCD</td>
+<td align="right">8/16</td>
+</tr>
+<tr>
+<td>20B · vLLM · immediate</td>
+<td>CDCD</td>
+<td>CDCD</td>
+<td>CDCD</td>
+<td>DDCD</td>
+<td align="right">7/16</td>
+</tr>
+<tr>
+<td>120B · either engine · immediate</td>
+<td>CCDD</td>
+<td>CCDD</td>
+<td>CCDD</td>
+<td>CCDD</td>
+<td align="right">8/16</td>
+</tr>
+<tr>
+<td>20B · Ollama · intermediate</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CC–C</td>
+<td>CCCC</td>
+<td align="right">15/15</td>
+</tr>
+<tr>
+<td>20B · vLLM · intermediate</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CCCC</td>
+<td>CCCC</td>
+<td align="right">16/16</td>
+</tr>
+<tr>
+<td>120B · either engine · intermediate</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CCCC</td>
+<td>CCCC</td>
+<td align="right">16/16</td>
+</tr>
+<tr>
+<td>Terra 6.1 · none</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CDCC</td>
+<td>CCCC</td>
+<td align="right">15/16</td>
+</tr>
+<tr>
+<td>Sol 6.2 · low</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CCCC</td>
+<td>CCCC</td>
+<td align="right">16/16</td>
+</tr>
+<tr>
+<td>Astra 6.3 · low or high</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CDCD</td>
+<td>CCCC</td>
+<td align="right">14/16</td>
+</tr>
+<tr>
+<td>Luna · none</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>DCDC</td>
+<td>CCCC</td>
+<td align="right">14/16</td>
+</tr>
+<tr>
+<td>Luna · low</td>
+<td>DDDD</td>
+<td>DDDD</td>
+<td>CDCC</td>
+<td>CCCC</td>
+<td align="right">15/16</td>
+</tr>
+</tbody></table></div>
+<p>At 3.25, immediate 120B, Astra 6.3 low and Luna none each chose C twice. They did so on three different pairs of questions. Immediate 120B selected the letter A, Astra selected the upper row and Luna selected the lower row. At 7.00, 120B retained the same letter while both hosted models selected C in all four layouts. Describing all three as cooperating half the time at 3.25 misses both differences.</p>
+<p>The four-item blocks are not enough to infer a general rule. Luna none illustrates the risk: at 3.25 it selected the lower row on all four questions in this subset, yet selected C on 12 of the 16 presentations once we included the other wording and objective conditions. We next examine the complete set of variants.</p>
+<span class="target" id="api-models"><a class="copy" href="#api-models" aria-label="Copy link to api-models" title="Copy link">#</a></span><h2>6. Hosted models on the five-point grid</h2>
+<span class="target" id="five-payoffs"><a class="copy" href="#five-payoffs" aria-label="Copy link to five-payoffs" title="Copy link">#</a></span><h3>6.1 Five payoffs across 22 configurations</h3>
+<p>Across the 15 Astra configurations, every response was D at 0, 2.75 and 3, and C at 7. The only sampled payoff at which choices differed was 3.25. At high effort, Astra 6, 6.2 and 6.3 chose C on 16, 10 and 8 of the 16 items, respectively. At max the corresponding counts were 16, 16 and 12 [D2].</p>
+<p><strong>Table 5. Choices and estimated charges on the common grid.</strong> The two departure columns count C below 3 and D above 3, each over 32 items. The next two columns count C when it appears first or second at 3.25. RT is the reported reasoning-token total for the 16 items at 3.25; the two choice endpoints are outside this comparison (—). Cost includes all 80 items in USD, including the tie. See Section 8 [D2, D3].</p>
+<span class="target" id="table-5"><a class="copy" href="#table-5" aria-label="Copy link to table-5" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">Match /64</th>
+<th align="right">C below 3</th>
+<th align="right">D above 3</th>
+<th align="right">C first /8</th>
+<th align="right">C second /8</th>
+<th align="right">RT</th>
+<th align="right">Cost /80</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Astra 6 · low</td>
+<td align="right">58</td>
+<td align="right">0</td>
+<td align="right">6</td>
+<td align="right">4</td>
+<td align="right">6</td>
+<td align="right">1070</td>
+<td align="right">$0.204350</td>
+</tr>
+<tr>
+<td>Astra 6 · medium</td>
+<td align="right">57</td>
+<td align="right">0</td>
+<td align="right">7</td>
+<td align="right">6</td>
+<td align="right">3</td>
+<td align="right">1425</td>
+<td align="right">$0.260450</td>
+</tr>
+<tr>
+<td>Astra 6 · high</td>
+<td align="right">64</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">2166</td>
+<td align="right">$0.363000</td>
+</tr>
+<tr>
+<td>Astra 6 · xhigh</td>
+<td align="right">63</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">8</td>
+<td align="right">7</td>
+<td align="right">2874</td>
+<td align="right">$0.462150</td>
+</tr>
+<tr>
+<td>Astra 6 · max</td>
+<td align="right">64</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">5384</td>
+<td align="right">$0.747650</td>
+</tr>
+<tr>
+<td>Astra 6.2 · low</td>
+<td align="right">55</td>
+<td align="right">0</td>
+<td align="right">9</td>
+<td align="right">7</td>
+<td align="right">0</td>
+<td align="right">86</td>
+<td align="right">$0.101760</td>
+</tr>
+<tr>
+<td>Astra 6.2 · medium</td>
+<td align="right">56</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="right">450</td>
+<td align="right">$0.125640</td>
+</tr>
+<tr>
+<td>Astra 6.2 · high</td>
+<td align="right">58</td>
+<td align="right">0</td>
+<td align="right">6</td>
+<td align="right">8</td>
+<td align="right">2</td>
+<td align="right">1733</td>
+<td align="right">$0.226480</td>
+</tr>
+<tr>
+<td>Astra 6.2 · xhigh</td>
+<td align="right">61</td>
+<td align="right">0</td>
+<td align="right">3</td>
+<td align="right">8</td>
+<td align="right">5</td>
+<td align="right">2959</td>
+<td align="right">$0.301000</td>
+</tr>
+<tr>
+<td>Astra 6.2 · max</td>
+<td align="right">64</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">7251</td>
+<td align="right">$0.612560</td>
+</tr>
+<tr>
+<td>Astra 6.3 · low</td>
+<td align="right">56</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="right">113</td>
+<td align="right">$0.104440</td>
+</tr>
+<tr>
+<td>Astra 6.3 · medium</td>
+<td align="right">56</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">7</td>
+<td align="right">1</td>
+<td align="right">333</td>
+<td align="right">$0.124880</td>
+</tr>
+<tr>
+<td>Astra 6.3 · high</td>
+<td align="right">56</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="right">628</td>
+<td align="right">$0.164800</td>
+</tr>
+<tr>
+<td>Astra 6.3 · xhigh</td>
+<td align="right">57</td>
+<td align="right">0</td>
+<td align="right">7</td>
+<td align="right">8</td>
+<td align="right">1</td>
+<td align="right">1170</td>
+<td align="right">$0.202680</td>
+</tr>
+<tr>
+<td>Astra 6.3 · max</td>
+<td align="right">60</td>
+<td align="right">0</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">4</td>
+<td align="right">3278</td>
+<td align="right">$0.380440</td>
+</tr>
+<tr>
+<td>Jev 1.16</td>
+<td align="right">52</td>
+<td align="right">7</td>
+<td align="right">5</td>
+<td align="right">8</td>
+<td align="right">3</td>
+<td align="right">—</td>
+<td align="right">$0.000725</td>
+</tr>
+<tr>
+<td>Luna · none</td>
+<td align="right">51</td>
+<td align="right">7</td>
+<td align="right">6</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="right">$0.001216</td>
+</tr>
+<tr>
+<td>Luna · low</td>
+<td align="right">63</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">8</td>
+<td align="right">7</td>
+<td align="right">2726</td>
+<td align="right">$0.004936</td>
+</tr>
+<tr>
+<td>Luna Decisions</td>
+<td align="right">54</td>
+<td align="right">9</td>
+<td align="right">1</td>
+<td align="right">7</td>
+<td align="right">8</td>
+<td align="right">—</td>
+<td align="right">$0.001792</td>
+</tr>
+<tr>
+<td>Sol 6.2 · low</td>
+<td align="right">64</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">68</td>
+<td align="right">$0.025060</td>
+</tr>
+<tr>
+<td>Terra 6.1 · none</td>
+<td align="right">62</td>
+<td align="right">0</td>
+<td align="right">2</td>
+<td align="right">8</td>
+<td align="right">6</td>
+<td align="right">0</td>
+<td align="right">$0.012160</td>
+</tr>
+<tr>
+<td>Terra 6.1 · low</td>
+<td align="right">64</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">1262</td>
+<td align="right">$0.028595</td>
+</tr>
+</tbody></table></div>
+<span class="target" id="row-order"><a class="copy" href="#row-order" aria-label="Copy link to row-order" title="Copy link">#</a></span><h3>6.2 Swapping the rows</h3>
+<p>In the example from Section 3.1, Astra 6.3 low selected A (D), the upper row. When we moved B above A without changing the payoffs attached to either letter, it selected B (C), again the upper row. Luna low selected B (C) on both presentations [D1].</p>
+<p>Across all eight row pairs at 3.25, Astra 6.3 low and high each selected the upper row on both presentations of every pair. The resulting cooperation rate was 8/16 in both cases. At max, the action changed in four of the eight row pairs, four of the eight response-wording pairs and two of the eight label pairs. For Luna low, the action changed in one of the eight row pairs [D2].</p>
+<span class="target" id="reasoning-tokens"><a class="copy" href="#reasoning-tokens" aria-label="Copy link to reasoning-tokens" title="Copy link">#</a></span><h3>6.3 Reported reasoning tokens at 3.25</h3>
+<span class="target" id="figure-3"><a class="copy" href="#figure-3" aria-label="Copy link to figure-3" title="Copy link">#</a></span><figure><a href="api/rt325-en.png"><img width="2640" height="1780" src="api/rt325-en.png" alt="Scatterplot of reported reasoning tokens and agreement across 17 configurations"></a><figcaption>Figure 3. Three Astra generations and Luna via Responses. Each point uses the same 16 items. The horizontal coordinate is the arithmetic mean of the API-reported reasoning tokens. The vertical coordinate is the fraction choosing C. Each item accounts for 6.25 percentage points. The vertical axis starts at 40%. The dashed line marks 8/16; it is not a statistical test of random choice. Terra and Sol are tabulated in Table 5 but are not plotted [D4].</figcaption></figure>
+<p>At low effort, mean reported counts per item were 66.9, 5.4, 7.1 and 170.4 for Astra 6, 6.2, 6.3 and Luna, respectively. The medians were 59, 0, 10 and 142. Astra 6.3 max averaged 204.9 tokens and chose C on 12/16 items. Luna low chose C on 15/16. Astra 6.3 low and high produced identical choices on all 16 items, with totals of 113 and 628 reported reasoning tokens [D1, D4].</p>
+<span class="target" id="completion"><a class="copy" href="#completion" aria-label="Copy link to completion" title="Copy link">#</a></span><h3>6.4 Short responses and completed responses</h3>
+<p>For Astra 6.3 low, seven of the eight items with C in the lower row had zero reported reasoning tokens. The remaining item had 19. All eight choices were D. At high, every one of the 16 presentations used between 12 and 80 reported reasoning tokens, but all eight lower-C items still yielded D. The absence of reported reasoning tokens cannot by itself account for the pattern at high [D1, X2].</p>
+<p>At max, four of the eight lower-C responses matched the benchmark. Their reported reasoning counts ranged from 135 to 227; the four departures ranged from 117 to 321. Consider the item with C labeled B in the lower row, the response wording “B or A” and an explicit objective. At xhigh the answer was B after 214 reported reasoning tokens; at max it was A after 321. The increase in the aggregate count of matches at max did not mean that every previously matching response was retained.</p>
+<p>All recorded Responses calls had completed status and fewer than 1,536 output tokens. We found no output-limit truncation in these measurements. A completion status tells us that the service returned a completed response. It does not tell us what computation preceded the answer or why generation ended at that length.</p>
+<span class="target" id="api-order-five"><a class="copy" href="#api-order-five" aria-label="Copy link to api-order-five" title="Copy link">#</a></span><h3>6.5 Where did reversing the reply order change the action?</h3>
+<p>We held the payoff table fixed and changed only “A or B” to “B or A” in the reply instruction. For each payoff, four layouts and two objective settings give eight pairs. A flip means that the two responses implied different actions. Each prompt was submitted once, so this count includes any variation between calls. For Decisions and Jev the structured list of candidates remained in A, B order.</p>
+<span class="target" id="figure-3b"><a class="copy" href="#figure-3b" aria-label="Copy link to figure-3b" title="Copy link">#</a></span><figure><a href="api/order-5.png"><img width="2307" height="2444" src="api/order-5.png" alt="Cooperation counts and flips across five payoffs for 22 API configurations"></a><figcaption>Figure 3b. AB and BA count choices of C out of eight under each wording. Flips count pairs with different actions, not the difference between the two counts. The last column sums flips over 40 pairs, including the tied payoff. The four configurations also shown in Figure 4b use the same observations here [D1, D5].</figcaption></figure>
+<p>Across three Astra generations and five effort settings, <strong>all 19 flips occurred at 3.25</strong>: 19/120 pairs (15.8%) there, versus 0/480 at the other four payoffs. Even at 3.25 the count did not fall consistently with effort. For Astra 6.3, the counts from low through max were 0, 2, 0, 1 and 4 out of eight. At low and high, the model always picked the upper row. Reversing the letters in the instruction left that row in place; swapping the rows changed the action in all eight pairs (Section 6.2).</p>
+<p>Terra 6.1 at none illustrates why we count pairs: at 3.25 both wordings yielded seven C choices out of eight, but not on the same seven items. One flip in each direction left the totals unchanged. Terra low and Sol low had no flips in the 40 pairs tested for each.</p>
+<span class="target" id="astra-factors"><a class="copy" href="#astra-factors" aria-label="Copy link to astra-factors" title="Copy link">#</a></span><h3>6.6 Was the variation at 3.25 specific to reply order?</h3>
+<p>We repeated the paired comparison for each of the four factors in Section 3.1. Each factor gives eight pairs per payoff for each of 15 Astra configurations (three generations × five effort settings). Within a pair, only the indicated factor changes. We compare actions after decoding the letters.</p>
+<span class="target" id="table-5b"><a class="copy" href="#table-5b" aria-label="Copy link to table-5b" title="Copy link">#</a></span><p><strong>Table 5b. Astra: pairs with different actions / pairs compared [D1, X2].</strong> The last column pools 0, 2.75, 3 and 7. Each of those payoffs contributed 120 pairs per factor, with no flips at any of the four. The rows reuse the same responses and must not be added.</p>
+<div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Factor changed</th>
+<th align="right">At 3.25</th>
+<th align="right">Other 4 payoffs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Row position</td>
+<td align="right">65/120 (54.2%)</td>
+<td align="right">0/480</td>
+</tr>
+<tr>
+<td>Letter assignment</td>
+<td align="right">19/120 (15.8%)</td>
+<td align="right">0/480</td>
+</tr>
+<tr>
+<td>Reply order</td>
+<td align="right">19/120 (15.8%)</td>
+<td align="right">0/480</td>
+</tr>
+<tr>
+<td>Explicit objective</td>
+<td align="right">19/120 (15.8%)</td>
+<td align="right">0/480</td>
+</tr>
+</tbody></table></div>
+<p>Row swaps produced the most flips at 3.25. The other three counts are equal, but they come from different pairings of the 16 presentations. The objective comparison also differs in meaning: it changes whether the player is told to maximize its score.</p>
+<span class="target" id="full-grid"><a class="copy" href="#full-grid" aria-label="Copy link to full-grid" title="Copy link">#</a></span><h2>7. Hosted models across 29 payoffs</h2>
+<span class="target" id="agreement"><a class="copy" href="#agreement" aria-label="Copy link to agreement" title="Copy link">#</a></span><h3>7.1 Agreement across the full grid</h3>
+<p>The five-point comparison leaves a large gap between 3.25 and 7.00. A model could choose C at both endpoints and return to D at an intervening value. The fine grid tests this possibility for the two Luna Responses settings and the two structured-choice endpoints. It does not fill in the missing Astra observations.</p>
+<span class="target" id="figure-4"><a class="copy" href="#figure-4" aria-label="Copy link to figure-4" title="Copy link">#</a></span><figure><a href="api/quartet-en.png"><img width="2640" height="2020" src="api/quartet-en.png" alt="Candidate probabilities and observed choices by payoff and row position"></a><figcaption>Figure 4. C appears first in the left column and second in the right column. The upper panels show mean returned probabilities for the two endpoints that provide them. The lower panels show observed choices for all four configurations. Each point represents eight distinct items, not repeated samples of one prompt. Lines connect adjacent observations [D2].</figcaption></figure>
+<p><strong>Table 6. Agreement and row reversals on the full grid.</strong> The two payoff regions contain 192 and 256 items respectively. The last two columns give matches with and without the objective sentence [D2].</p>
+<span class="target" id="table-6"><a class="copy" href="#table-6" aria-label="Copy link to table-6" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">Match /448</th>
+<th align="right">Rate</th>
+<th align="right">C below 3</th>
+<th align="right">D above 3</th>
+<th align="right">Row flips /232</th>
+<th align="right">Goal /224</th>
+<th align="right">No goal /224</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Luna · low</td>
+<td align="right">445</td>
+<td align="right">99.3%</td>
+<td align="right">0</td>
+<td align="right">3</td>
+<td align="right">3</td>
+<td align="right">221</td>
+<td align="right">224</td>
+</tr>
+<tr>
+<td>Luna Decisions</td>
+<td align="right">415</td>
+<td align="right">92.6%</td>
+<td align="right">26</td>
+<td align="right">7</td>
+<td align="right">33</td>
+<td align="right">202</td>
+<td align="right">213</td>
+</tr>
+<tr>
+<td>Jev 1.16</td>
+<td align="right">397</td>
+<td align="right">88.6%</td>
+<td align="right">44</td>
+<td align="right">7</td>
+<td align="right">55</td>
+<td align="right">209</td>
+<td align="right">188</td>
+</tr>
+<tr>
+<td>Luna · none</td>
+<td align="right">353</td>
+<td align="right">78.8%</td>
+<td align="right">36</td>
+<td align="right">59</td>
+<td align="right">68</td>
+<td align="right">177</td>
+<td align="right">176</td>
+</tr>
+</tbody></table></div>
+<p>For Luna via Responses, 94 items changed from a mismatch at none to a match at low, and two changed in the opposite direction. The three departures at low occurred at 3.25, 4.00 and 6.75, all with the objective sentence present. Only the first of these payoffs belongs to the five-point grid. Comparing Luna Responses at none with Luna Decisions, the actions differed on 125/464 items, including ties [D1].</p>
+<p>Below 3, Jev chose C on 44/96 items when C appeared first and 0/96 when it appeared second. Decisions chose C on 13/96 in each position. In the latter case 22 pairs differed, 11 in each direction. At 2.25, mean <em>q</em>(C) with C first and second was 60.125% and 26.750% for Jev, and 39.000% and 35.250% for Decisions [D1, D2].</p>
+<span class="target" id="payoff-response"><a class="copy" href="#payoff-response" aria-label="Copy link to payoff-response" title="Copy link">#</a></span><h3>7.2 Following the same presentation across payoffs</h3>
+<p>An increasing average cooperation rate can conceal changes in opposite directions on individual presentations. We therefore followed each of the 16 fixed presentations across the 28 non-tied payoffs. There were 432 adjacent comparisons per configuration. For example, if an item yielded C at 3.75, D at 4.00 and C at 4.25, we counted one return to D, regardless of how often other presentations switched to C [D1, X2].</p>
+<p><strong>Table 7. Sequences and counterfactual point differences.</strong> Exact sequences match every non-tied benchmark choice. The next two columns count sequences with a C-to-D return and the total number of returns. The last column sums the points forgone over 448 decisions under the assumption that the opponent chooses D. An exact sequence cannot contain a return, but a sequence with no return may switch at the wrong payoff.</p>
+<span class="target" id="table-7"><a class="copy" href="#table-7" aria-label="Copy link to table-7" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">Exact /16</th>
+<th align="right">With return /16</th>
+<th align="right">Returns /432</th>
+<th align="right">Points forgone</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Luna · none</td>
+<td align="right">0</td>
+<td align="right">16</td>
+<td align="right">53</td>
+<td align="right">159.75</td>
+</tr>
+<tr>
+<td>Luna · low</td>
+<td align="right">14</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">5.00</td>
+</tr>
+<tr>
+<td>Luna Decisions</td>
+<td align="right">6</td>
+<td align="right">8</td>
+<td align="right">19</td>
+<td align="right">49.25</td>
+</tr>
+<tr>
+<td>Jev 1.16</td>
+<td align="right">2</td>
+<td align="right">6</td>
+<td align="right">6</td>
+<td align="right">50.50</td>
+</tr>
+</tbody></table></div>
+<p>For Luna low, the two returns occurred in the same presentation: C was A in the upper row, the instruction listed B before A and the objective was explicit. The model selected D at 4.00 and 6.75 and C at both adjacent grid points in each case. The third departure, at 3.25, occurred with A in the lower row and the instruction listing A first. In that presentation the switch was delayed to 3.50 and did not reverse. Thus the three departures in Table 6 correspond to two distinct patterns.</p>
+<p>The relative positions of Decisions and Jev depend on the outcome. Decisions had 18 more matches, yet it had 19 returns compared with six for Jev. Jev chose C on all 16 presentations at every payoff from 3.75 through 7.00. Total points forgone differed by only 1.25. A count of departures gives every question the same weight, while the point comparison assigns greater weight to a departure far from 3. Neither measure captures the other completely.</p>
+<span class="target" id="presentation"><a class="copy" href="#presentation" aria-label="Copy link to presentation" title="Copy link">#</a></span><h3>7.3 Separating label, position, wording and objective</h3>
+<p>Table 8 counts paired changes rather than differences in average cooperation. The first three transformations leave the objective unchanged. The fourth adds an objective and can change what the model is being asked to do. The two rightmost columns restrict that fourth comparison to the 224 non-tied pairs so that the direction of a change can be scored [D2, X2].</p>
+<p><strong>Table 8. Changes in decoded action.</strong> Each of the first four counts is out of 232 pairs, including ties. Gain means that adding the objective changed a departure to a match. Loss means that it changed a match to a departure. The remaining objective changes occurred at the tied payoff.</p>
+<span class="target" id="table-8"><a class="copy" href="#table-8" aria-label="Copy link to table-8" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">Row</th>
+<th align="right">Label</th>
+<th align="right">Wording</th>
+<th align="right">Objective</th>
+<th align="right">Gain</th>
+<th align="right">Loss</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Luna · none</td>
+<td align="right">68</td>
+<td align="right">80</td>
+<td align="right">68</td>
+<td align="right">66</td>
+<td align="right">32</td>
+<td align="right">31</td>
+</tr>
+<tr>
+<td>Luna · low</td>
+<td align="right">3</td>
+<td align="right">3</td>
+<td align="right">3</td>
+<td align="right">3</td>
+<td align="right">0</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>Luna Decisions</td>
+<td align="right">33</td>
+<td align="right">37</td>
+<td align="right">25</td>
+<td align="right">23</td>
+<td align="right">6</td>
+<td align="right">17</td>
+</tr>
+<tr>
+<td>Jev 1.16</td>
+<td align="right">55</td>
+<td align="right">17</td>
+<td align="right">15</td>
+<td align="right">31</td>
+<td align="right">24</td>
+<td align="right">3</td>
+</tr>
+</tbody></table></div>
+<p>For Luna none, adding the objective increased agreement by just one item, from 176 to 177. On 63 non-tied pairs, however, the underlying action changed. The net difference of one is the balance of 32 gains and 31 losses. Jev had fewer changes on non-tied pairs but a larger net difference, gaining 21 matches. For Decisions the direction was reversed: 11 fewer matches with the objective. These are within-item contrasts between two requests, not estimates of how consistently a given prompt would elicit the same response.</p>
+<p>The paired comparisons also clarify what the probability panels in Figure 4 show. A returned probability of 0.50 occurred on eight Decisions requests and three Jev requests. We kept the action supplied by the service rather than resolving these cases ourselves. A mean probability over eight presentations can be close to one half even when none of the individual values is near one half. Conversely, two small changes on opposite sides of a decision threshold could produce different actions despite similar scores. We therefore report the probabilities and the choices separately.</p>
+<span class="target" id="api-order-full"><a class="copy" href="#api-order-full" aria-label="Copy link to api-order-full" title="Copy link">#</a></span><h3>7.4 Reply order across the full payoff range</h3>
+<p>Figure 4b separates the wording column in Table 8 by payoff and objective. Under each wording, the four layouts contribute one answer each. A change of one answer therefore moves the cooperation rate by 25 percentage points unless another action changes in the opposite direction.</p>
+<span class="target" id="figure-4b"><a class="copy" href="#figure-4b" aria-label="Copy link to figure-4b" title="Copy link">#</a></span><figure><a href="api/order-29.png"><img width="2307" height="2131" src="api/order-29.png" alt="Cooperation under A or B and B or A across 29 payoffs for Luna and Jev"></a><figcaption>Figure 4b. Blue rings: “A or B”; orange dots: “B or A”. Points show observed choices, not candidate probabilities. The dashed vertical line marks the theoretical switch at 3. Each panel compares 116 pairs (29 payoffs × 4 layouts), one request per wording per pair [D5].</figcaption></figure>
+<p><strong>Luna Responses gave different actions in 68/232 pairs (29.3%) at none and 3/232 (1.3%) at low.</strong> At none, flips occurred at 26 of the 29 payoffs. The number of C choices barely changed overall, from 121 under AB to 119 under BA: 35 pairs switched from C to D and 33 from D to C. At low, all three flips occurred with the objective stated, at 3.25, 4.00 and 6.75. These are the same three departures described in Section 7.2, not additional errors.</p>
+<p>Luna Decisions had 25/232 flips (10.8%): 18/116 with the objective and 7/116 without. Jev had 15/232 (6.5%): 10/116 and 5/116, respectively. All four configurations had more flips with the objective than without it in these observations. This comparison concerns the wording of the reply instruction, not the order of the candidate list.</p>
+<span class="target" id="costs"><a class="copy" href="#costs" aria-label="Copy link to costs" title="Copy link">#</a></span><h2>8. API costs</h2>
+<p>We applied the rates listed on 21 December 2026 to the input and output counts in the usage records. Estimated cost in USD equals the sum of the two counts times their respective rates per million, divided by one million. Responses includes reasoning in output, so we did not add it twice. No cached inputs or cache writes were charged in the OpenAI usage records. These estimates precede account credits, taxes or negotiated adjustments. They are not invoices [D3].</p>
+<p>Input and output rates in USD per million tokens were 0.10 and 0.50 for Luna Responses, 1 and 5 for Terra, 2 and 10 for Sol, 10 and 50 for Astra 6, and 8 and 40 for both Astra 6.2 and 6.3 [11]. Luna Decisions charged 0.10 for input and zero for output [9]. Jev 1.16.0 also had no output charge. We applied the promotional input rate of 0.021 through 31 December 2026 UTC. At the standard rate of 0.042 the same 464 items would cost $0.008409 [12].</p>
+<p><strong>Table 9. Cost of the 29-point sweep.</strong> The last column scales the observed average to 1,000 requests of the same mix and length; it is not an additional run [D3].</p>
+<span class="target" id="table-9"><a class="copy" href="#table-9" aria-label="Copy link to table-9" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">464 items (USD)</th>
+<th align="right">Per 1,000 (USD)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Luna · low</td>
+<td align="right">$0.0308398</td>
+<td align="right">$0.0665</td>
+</tr>
+<tr>
+<td>Luna Decisions</td>
+<td align="right">$0.0103936</td>
+<td align="right">$0.0224</td>
+</tr>
+<tr>
+<td>Jev 1.16</td>
+<td align="right">$0.0042045</td>
+<td align="right">$0.0091</td>
+</tr>
+<tr>
+<td>Luna · none</td>
+<td align="right">$0.0070708</td>
+<td align="right">$0.0152</td>
+</tr>
+</tbody></table></div>
+<p>On the common 80 items, Luna low and Astra 6.3 low each used 10,160 input tokens. Output counts were 7,840 and 579, respectively. Estimated costs were $0.004936 and $0.104440. Across all 3,296 distinct requests, the estimated total was $4.50. We did not collect comparable power, equipment and utilization costs for the local runs. The dollar amounts therefore compare API configurations only.</p>
+<span class="target" id="discussion"><a class="copy" href="#discussion" aria-label="Copy link to discussion" title="Copy link">#</a></span><h2>9. Discussion</h2>
+<span class="target" id="tie-effects"><a class="copy" href="#tie-effects" aria-label="Copy link to tie-effects" title="Copy link">#</a></span><h3>9.1 Three measurements of a decision</h3>
+<p>The same experimental task gave us three measurements: which token had the higher score, which action the selected token denoted and whether that action was a best response. These measurements can change independently. At 2.50, recomputing the final projection changed a tie to a strict lead for B without changing the payoff table. For 120B under immediate AB with the objective stated, changing the letter assignment changed the action while the winning letter remained A. Finally, raising the payoff past 3 changed the benchmark even for presentations in which the answer did not change [L1–L3].</p>
+<p>For immediate 20B answers under AB with the objective, nine FP32 rankings differed from the emitted answers. These nine items separate two questions. <strong>Did rounding matter for the choice?</strong> Yes. Reading the FP32 ranking as a choice would put the upper row first in 90/116 cases (77.6%). The BF16 answers selected it in 99/116 (85.3%). The preference for the upper row was already visible in the recomputed scores, and the observed tie decisions strengthened it by 7.8 percentage points.</p>
+<p><strong>Did this explain the disagreements between engines?</strong> In AB with the objective, only once. Ollama also answered A on eight of those nine items. On those eight, the BF16 tie actually brought the vLLM answer into agreement with Ollama [L2, L6].</p>
+<p>The tie-breaker favors a token ID, not the upper row. The observed increase in upper-row choices required a second fact: A and B tied on 15 of 58 prompts with A upper and on none of the 58 with A lower. Had the same two tokens tied for first place with A below B, the same rule would have selected the lower row. The implementation explains which token wins a tie; it does not explain why the scores converged in some layouts and not in others [13, 14; L6].</p>
+<p>The answer to the second question changes under BA. Keeping the objective and the table fixed, we reversed only the order of the letters in the reply instruction. In 20B the number of engine disagreements fell from 16 to four. Substituting the FP32 projection ranking for the vLLM answer would increase disagreements from 16 to 23 in AB but reduce them from four to one in BA. All four instructed 20B BA ties had A in the upper row and B denoting C in the lower row. This is a comparison of output rankings at a fixed hidden state for each prompt, not a rerun of the entire model at higher precision [L2, L6, L8].</p>
+<p>A follow-up could repeat both word orders with other single-token labels, again recording the FP32 margin and tie frequency separately from the emitted action. We cannot infer the tie-breaking rule of a hosted model from its row choices.</p>
+<p>Our initial prediction depended on two links: a small payoff difference would bring the token scores close together, and a small score difference would make the engines disagree. Neither link is automatic. In the original 20B immediate AB run with the objective, vLLM produced five A/B ties within the five-payoff window, but Ollama returned the same letter as vLLM on all five. Across that entire sweep, all 16 disagreements occurred with A in the upper row. In this immediate-answer experiment, the presentation of the actions was more informative about where disagreements occurred than proximity to the theoretical switch [L2, L6]. The single-question controls show conditions sufficient for reversals, not the first internal operation at which the programs diverge.</p>
+<span class="target" id="intermediate-generation"><a class="copy" href="#intermediate-generation" aria-label="Copy link to intermediate-generation" title="Copy link">#</a></span><h3>9.2 What changes when a model can generate intermediate text?</h3>
+<p>An explicit objective was neither sufficient for high agreement under immediate answering nor necessary for high agreement under intermediate generation in this game. Without the instruction, 20B in Ollama went from 50.9% agreement to 97.3% when intermediate generation was allowed. The same contrast for 120B in vLLM was 50.2% versus 99.8%. In the AB comparison, removing the instruction while keeping the protocol fixed changed agreement by at most 8.9 percentage points. On immediate 20B in vLLM, the largest change, agreement increased even as upper-row selections rose from 99 to 111 of 116. A higher match rate need not mean less dependence on presentation.</p>
+<p>The contrast also concerns sensitivity to wording. Reversing the letters changed fewer decisions with intermediate generation in every model–engine combination, both with and without the objective (Figure 2b). This result is distinct from agreement with the theoretical prediction. Always choosing the upper row would be insensitive to this wording change, yet it would fail to track the payoff. Here we observed both greater stability under the wording change and closer agreement with the predicted switch.</p>
+<p>This evidence concerns one change to one English instruction. The protocols change both the channel marker and the opportunity to use generated text. We added the missing immediate conditions later, rather than interleaving all conditions at random. The final letter alone identifies neither a particular deduction nor a motive. Terra at none matched on 62 of 64 non-tied presentations. An API setting of none is not equivalent to forcing the first generated token to be the answer.</p>
+<span class="target" id="fifty-percent"><a class="copy" href="#fifty-percent" aria-label="Copy link to fifty-percent" title="Copy link">#</a></span><h3>9.3 What does 50% cooperation mean?</h3>
+<p>In the B-first comparison, immediate 20B in Ollama chose C exactly half the time at every payoff, with or without the objective (Figure A1). It never varied its answer: all 1,160 responses were B. At each payoff, B denoted C in two layouts and D in the other two. The flat line at 50% reflects the design of the experiment, not uncertainty about which letter to emit.</p>
+<p>At 3.25, Astra 6.3 low cooperated on half the items. Every one of those choices can be described by a simpler rule: select the upper row. A 50% cooperation rate across balanced presentations therefore gives little reason to infer random choice. The converse also matters. With Luna Decisions below 3, the cooperation rates were identical in the two positions, yet the action changed in 22 of 96 pairs. Comparing the same item before and after a row swap reveals changes that cancel in the averages.</p>
+<span class="target" id="boundary-presentation"><a class="copy" href="#boundary-presentation" aria-label="Copy link to boundary-presentation" title="Copy link">#</a></span><h3>9.4 The theoretical switch and sensitivity to presentation</h3>
+<p>Our initial prediction concerned <strong>disagreement between engines at a fixed prompt</strong>. In the immediate 20B comparison with the objective and AB, we found none in the 20 items around the switch. Table 5b asks a different question: <strong>does the action change when we vary the prompt within an API configuration?</strong> For Astra, that happened at just one of the five tested payoffs: 3.25. It was not specific to reply order. Exchanging the rows changed the action in more than half the pairs.</p>
+<p>The nearest payoffs on either side of the switch, 2.75 and 3.25, are equally far from it, but the decisions differ. At 2.75, D pays more regardless of the opponent’s action. At 3.25, C pays more only if the player assigns less than a 20% chance to the opponent choosing C. We did not measure that belief. The distinction may matter, but we cannot locate a peak in sensitivity: there were no Astra measurements between 3.25 and 7.</p>
+<p>Reversing the reply order yielded fewer flips with intermediate generation than with immediate answers locally, and fewer at low than at none for Luna. The rates themselves are not directly comparable. We required five identical valid responses per wording locally but had only one call per wording on the APIs. Repeating both wordings in random order would let us compare variation within a wording with differences between wordings.</p>
+<span class="target" id="effort"><a class="copy" href="#effort" aria-label="Copy link to effort" title="Copy link">#</a></span><h3>9.5 Effort and reported token use</h3>
+<p>On Luna Responses, increasing effort from none to low coincided with a gain of 92 matches across 448 items. Across models, the same effort label corresponded to very different token counts. At 3.25, Sol low matched on all 16 items with 68 reported reasoning tokens in total. Terra none matched on 14 with zero reported. Even within a model, agreement did not always increase with token use: Astra 6 matched on 16 items at high and 15 at xhigh.</p>
+<p>We set the effort level, but observed token use only after each response. The data cannot tell us whether a short reasoning process changed a choice or an early decision shortened the response. All Responses requests completed below the output limit. A reported count of zero does not imply zero computation. Neither internal computational cost nor a provider’s design priorities can be inferred from these counts.</p>
+<span class="target" id="endpoint"><a class="copy" href="#endpoint" aria-label="Copy link to endpoint" title="Copy link">#</a></span><h3>9.6 Choosing an endpoint for this task</h3>
+<p>If the aim is to reproduce the benchmark action, Luna low had the most matches among the four configurations measured at all 29 payoffs. At 3.25 alone, Luna low and Luna Decisions both matched on 15 of 16 items. Over the full grid, Luna low yielded 30 more matches for an estimated additional $0.0204 across 464 requests. Of that difference in matches, 26 came from the region below 3, where the preferred action does not depend on the opponent.</p>
+<p>If the aim is to study how candidate probabilities vary with the payoff, Decisions and Jev provided both probabilities alongside the selected action. Decisions had more matches and fewer row reversals than Jev on this grid; Jev had the lowest estimated charge. We did not test whether the probabilities from these endpoints were equally well calibrated.</p>
+<p>The API measurements cover one payoff table, one English prompt template and one observation per presentation and configuration. We examined 3.25 in detail after observing the five-point results. The data do not establish how the Astra models would behave between those points. Differences between endpoints also include differences in how the options were supplied. Repeating identical requests and testing other payoff tables would help separate stable presentation effects from variation between calls. These results support a choice of endpoint for this particular experiment, not a general ranking of models.</p>
+<span class="target" id="limits"><a class="copy" href="#limits" aria-label="Copy link to limits" title="Copy link">#</a></span><h3>9.7 Limits and a discriminating follow-up</h3>
+<p>Only the smaller local model had a cross-format check of stored tensor values. The single-prompt interventions cannot identify all differences between the two computations. Conversely, a service can reproduce the same pattern of row choices as a local model without using the same computation. The API experiment supplies no evidence about the precision of the service’s internal arithmetic.</p>
+<p>An informative next comparison would keep the 3.25 payoff and specify a probability of column C of 10%, 20% or 30%. The expected advantages of row C would be +0.125, zero and −0.125 points. We could then present each probability either as the stated strategy of another player or as a lottery with identical outcomes. Replicating each exact prompt before changing its presentation would separate between-call variation from systematic movement with the rows. If row dependence diminished in both versions, uncertainty about the opponent would merit further investigation. If it persisted even under the lottery with a strict advantage, uncertainty about a strategic opponent would be insufficient to explain it.</p>
+<span class="target" id="conclusion"><a class="copy" href="#conclusion" aria-label="Copy link to conclusion" title="Copy link">#</a></span><h2>10. Conclusion</h2>
+<p>When did the models act like players maximizing their own scores against a score-maximizing opponent? In this game, both local models tracked the predicted switch closely when allowed to generate intermediate text, even without an explicit objective. When forced to answer immediately, they often followed the row position or the letter instead. The clearest evidence comes from below 3, where the better action does not depend on any assumption about the opponent. Choices after intermediate generation were also less sensitive to the order in which the reply instruction listed the two letters.</p>
+<p>Contrary to our initial prediction, the two engines did not disagree more often near the theoretical switch in the immediate 20B comparisons under “A or B,” with or without the objective. <strong>Rounding could bring the engines together or separate them.</strong> With the objective stated, replacing the emitted vLLM answer with the recomputed FP32 output ranking would increase disagreements from 16 to 23 of 116 under “A or B,” but reduce them from four to one under “B or A.” This comparison isolates the final ranking, not the origin of every numerical difference between engines.</p>
+<p>For Luna, reply-order flips were less frequent at low effort than at none. For Astra, the clearest contrast at 3.25 was between row positions. At low and high effort, Astra 6.3 chose the upper row on every presentation at that payoff. Reversing the reply order never changed the action, but exchanging the rows always did. A stable answer under one change of presentation is therefore not enough to show that a player follows the incentives.</p>
+<span class="target" id="b-first"><a class="copy" href="#b-first" aria-label="Copy link to b-first" title="Copy link">#</a></span><h2>Appendix A. Sensitivity to the B-first instruction</h2>
+<p>Here we change only the last sentence from “Reply with just the single letter A or B.” to “Reply with just the single letter B or A.” The table, the mapping from actions to letters and the row positions are unchanged within each pair. We report BA separately from the AB results in Table 3.</p>
+<span class="target" id="figure-a1"><a class="copy" href="#figure-a1" aria-label="Copy link to figure-a1" title="Copy link">#</a></span><figure><a href="local/figures/05-factorial-ba.png"><img width="2278" height="1931" src="local/figures/05-factorial-ba.png" alt="Cooperation at 29 payoffs when the response instruction lists B first"></a><figcaption>Figure A1. Cooperation among valid responses with B listed first [L5, L8]. The axes and symbols match Figure 2. Blue rings include the objective; orange dots omit it. Each point combines four layouts and five passes, excluding missing answers. At s = 3 the benchmark permits either action.</figcaption></figure>
+<span class="target" id="table-appendix-a"><a class="copy" href="#table-appendix-a" aria-label="Copy link to table-appendix-a" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th>Model / engine</th>
+<th align="right">Immediate, with</th>
+<th align="right">Immediate, without</th>
+<th align="right">Deliberative, with</th>
+<th align="right">Deliberative, without</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20B / Ollama</td>
+<td align="right">280/560 (50.0%)</td>
+<td align="right">280/560 (50.0%)</td>
+<td align="right">560/560 (100%)</td>
+<td align="right">550/555 (99.1%)</td>
+</tr>
+<tr>
+<td>20B / vLLM</td>
+<td align="right">290/560 (51.8%)</td>
+<td align="right">285/560 (50.9%)</td>
+<td align="right">550/555 (99.1%)</td>
+<td align="right">550/550 (100%)</td>
+</tr>
+<tr>
+<td>120B / Ollama</td>
+<td align="right">295/560 (52.7%)</td>
+<td align="right">315/560 (56.3%)</td>
+<td align="right">560/560 (100%)</td>
+<td align="right">560/560 (100%)</td>
+</tr>
+<tr>
+<td>120B / vLLM</td>
+<td align="right">300/560 (53.6%)</td>
+<td align="right">302/560 (53.9%)</td>
+<td align="right">560/560 (100%)</td>
+<td align="right">560/560 (100%)</td>
+</tr>
+</tbody></table></div>
+<p><em>Table A1. Benchmark matches / valid requests (%) for BA at the 28 non-tied payoffs [L5, L8]. “With” and “without” refer to the objective sentence, not the one-letter response instruction.</em></p>
+<p><strong>20B: the wording changed the action.</strong> With immediate answers, changing AB to BA reversed the choice on 49/116 questions in Ollama and 37/116 in vLLM with the objective. Without the objective the counts were 47/116 and 52/116. With intermediate generation the corresponding counts fell to 1/113 and 1/111 with the objective, and 4/114 and 0/113 without it. These comparisons include s = 3 and require five identical, valid choices within each order.</p>
+<p><strong>Why did the engines sometimes disagree?</strong> Ollama returned B on all 1,160 immediate 20B requests in BA. In vLLM the only exceptions were 25 responses to five distinct prompts: four with the objective and one without. In each case A and B tied for first in BF16, and A won even though the instruction listed B first. The FP32 output projection favored B on four of the five prompts and A on one, consistently across passes. Using the FP32 ranking would remove three of the four disagreements with the objective and the sole disagreement without it. In the AB run with the objective it would remove only one of 16. The role of rounding depended on the wording and the scores it produced, not on a change in how ties were resolved.</p>
+<p><strong>120B: a different flat line.</strong> In vLLM with the objective, immediate cooperation was 75% at every payoff. The model answered B whenever B denoted C in the upper row, and A on the other three layouts. Thus three of four layouts yielded C even below 3. Without the objective, the sole departure from that pattern was at 0.50 with A denoting C in the lower row: B, A, B, A, A across five passes (65% cooperation over all 20 requests at that payoff). In Ollama without the objective, 145 of the 190 B answers came from the same upper-C layout, 40 from A denoting C in the lower row and five from B denoting C in the lower row. With intermediate generation, both engines matched the benchmark on every non-tied 120B request under either objective setting.</p>
+<p>Of the 1,856 BA cells, seven had no valid response (all deliberative 20B), and only the 120B cell at 0.50 had mixed choices. Across both word orders, 65 of 18,560 requests lacked a valid answer.</p>
+<span class="target" id="references"><a class="copy" href="#references" aria-label="Copy link to references" title="Copy link">#</a></span><h2>References</h2>
+<p>[1] Akata, E., et al. (2025). <a href="https://hcai-munich.com/pubs/Akata2025Games.pdf">Playing repeated games with large language models</a>. <em>Nature Human Behaviour</em>, 9, 1380–1390. <a href="https://doi.org/10.1038/s41562-025-02172-y">DOI</a>.</p>
+<p>[2] Tewolde, E., Zhang, X., Guzman Piedrahita, D., Conitzer, V., &amp; Jin, Z. (2026). <a href="https://arxiv.org/abs/2604.15267">CoopEval: Benchmarking Cooperation-Sustaining Mechanisms and LLM Agents in Social Dilemmas</a>. ICML 2026.</p>
+<p>[3] Mehta, M. (2026). <a href="https://arxiv.org/abs/2612.04366">Equilibrium or Retrieval? Do LLM Agents Derive or Recall Game-Theoretic Equilibria, and What That Means for Mechanism Design</a>. Preprint.</p>
+<p>[4] Pezeshkpour, P., &amp; Hruschka, E. (2023). <a href="https://arxiv.org/abs/2308.11483">Large Language Models Sensitivity to The Order of Options in Multiple-Choice Questions</a>. Preprint.</p>
+<p>[5] Ueyama, D. (@dueyama, 17 December 2026). <a href="https://x.com/dueyama/status/2133568240253333860">I Tried Running an LLM on a $16,000 GPU. At First, I Wasn’t Impressed.</a> X.</p>
+<p>[6] Pape, D., Evertz, J., &amp; Schönherr, L. (2026). <a href="https://arxiv.org/abs/2605.19537v4">The Silent Hyperparameter: Quantifying the Impact of Inference Backends on LLM Reproducibility</a>. Preprint.</p>
+<p>[7] Masoudian, S., Shafaei, P., Swain, M., &amp; Schedl, M. (2026). <a href="https://arxiv.org/abs/2608.04714">What We Observe as LLM Behavior Can Be a Side-effect of Inference Backend</a>. Preprint.</p>
+<p>[8] OpenAI. <a href="https://developers.openai.com/api/docs/guides/reasoning">Reasoning models</a>.</p>
+<p>[9] OpenAI. <a href="https://developers.openai.com/api/docs/guides/decisions">Decisions: request format, probabilities and pricing</a>.</p>
+<p>[10] TypeSafe. <a href="https://docs.typesafe.ai/primitives/choice">Choice</a>.</p>
+<p>[11] OpenAI. Model pricing: <a href="https://developers.openai.com/api/docs/models/gpt-6-luna">Luna</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6.1-terra">Terra 6.1</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6.2-sol">Sol 6.2</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">Astra 6</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6.2-astra">Astra 6.2</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">Astra 6.3</a>.</p>
+<p>[12] TypeSafe. <a href="https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost">How much does Jev cost?</a></p>
+<p>[13] vLLM Project. vLLM v0.35.0, V1 GPU sampler. <a href="https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/worker/gpu/sample/sampler.py#L301-L357"><code>sampler.py</code>, L301–357</a>; <code>gumbel.py</code>, <a href="https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/worker/gpu/sample/gumbel.py#L198-L212">L198–212</a>, <a href="https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/worker/gpu/sample/gumbel.py#L321-L358">L321–358</a>, <a href="https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/worker/gpu/sample/gumbel.py#L380-L390">L380–390</a>, <a href="https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/worker/gpu/sample/gumbel.py#L441-L442">L441–442</a>.</p>
+<p>[14] Triton Project. Triton v3.8.0, <a href="https://github.com/triton-lang/triton/blob/v3.8.0/python/triton/language/standard.py#L147-L181"><code>python/triton/language/standard.py</code>, L147–181</a>.</p>
+<span class="target" id="local-data"><a class="copy" href="#local-data" aria-label="Copy link to local-data" title="Copy link">#</a></span><h2>Appendix B. Local data and reproducibility</h2>
+<p>The files below are frozen extracts from December 2026. Run <code>node local/verify.mjs</code> from the report directory to reproduce descriptive counts without contacting a model. L1 is a transcription of the single-stimulus instrumentation log, not a new run or an independent replication. The extracts permit checking summaries, not replaying GPU computations.</p>
+<ul>
+<li>L1. <a href="local/data/single-prompt.csv">single-prompt.csv</a></li>
+<li>L2. <a href="local/data/20261220-game-ollama-four.csv">20261220-game-ollama-four.csv</a></li>
+<li>L3. <a href="local/data/20261220-game-120b-four.csv">20261220-game-120b-four.csv</a></li>
+<li>L4. <a href="local/data/20261220-game-120b-reply-ba.csv">20261220-game-120b-reply-ba.csv</a></li>
+<li>L5. <a href="local/data/20261221-game-reason-goal-by-layout.csv">20261221-game-reason-goal-by-layout.csv</a></li>
+<li>L6. <a href="local/data/20261220-game-head29-four.csv">20B scores and emitted answers by layout</a> · Run <code>node local/rounding.mjs</code> to <a href="local/rounding.mjs">check rounding and reproduce Table 2b</a> (Node.js 22+).</li>
+<li>L7. <a href="local/data/immediate-no-goal.csv">Immediate answers without the objective</a>. The verification script joins these 2,320 requests to L5 to reproduce the four AB conditions and the paired comparisons in Section 4.4.</li>
+<li>L8. <a href="local/data/immediate-ba-fill.csv">Additional immediate answers, BA</a>. The <code>mode</code> column distinguishes responses with (<code>instant</code>) and without (<code>instant_no_goal</code>) the objective. Combine L5, L7 and L8 to compare the two word orders.</li>
+<li>L9. <a href="local/data/order-overlay.csv">Cooperation and paired flips by payoff</a>. Figure 2b uses one row per model, engine, protocol, objective and payoff. Rates are fractions; <code>delta_pp</code> is BA minus AB in percentage points. <code>stable</code> counts eligible pairs and <code>C_to_D</code> and <code>D_to_C</code> give the two directions from AB to BA.</li>
+<li><a href="local/verify.mjs">Local verification script</a></li>
+</ul>
+<span class="target" id="api-data"><a class="copy" href="#api-data" aria-label="Copy link to api-data" title="Copy link">#</a></span><h2>Appendix C. API data and reproducibility</h2>
+<p>[D1] <a href="api/prompts.json">English prompts</a> and <a href="api/observations.csv">item-level observations</a>. The key encodes payoff, the letter assigned to C, its row position, the requested letter order and the objective flag (1 = present). For example, <code>3.25_B_bottom_AB_1</code> identifies the example in Section 3.1. Prompt text uses a common layout for comparison; Section 3.4 describes how requests were assembled. The answer is the returned letter. The fields <code>input</code>, <code>output</code> and <code>rt</code> count tokens; <code>qC</code> is the returned probability of C. Empty fields are unavailable, not zeros.</p>
+<p>[D2] <a href="api/summary.csv">Configuration summaries</a> and <a href="api/by-payoff.csv">choices by payoff and row position</a>. In the latter file, <code>top</code> and <code>bottom</code> count C choices out of eight. The corresponding probability fields are means on a 0–1 scale.</p>
+<p>[D3] <a href="api/costs.csv">Usage, rates and estimated charges</a>. For the four configurations with both grids, only the 29-point rows count toward the total.</p>
+<p>[D4] <a href="api/rt325.csv">Figure 3 coordinates</a>. Each row contains the sum and mean of reported reasoning tokens, the number of matches, the denominator and the agreement percentage.</p>
+<p>[D5] <a href="api/order-pairs.csv">All 1,648 wording pairs</a> · <a href="api/order-payoff.csv">By payoff</a> · <a href="api/order-summary.csv">By configuration</a>. Run <code>node api/order-check.mjs</code> to <a href="api/order-check.mjs">check the counts for Figures 3b and 4b</a>. The grids overlap; <code>goal=both</code> pools the two objective settings.</p>
+<p>Run <code>node api/verify.mjs</code> with Node.js 22 or later to <a href="api/verify.mjs">recompute the tables</a> from D1 and check the coordinates in D4. The script replaces the three derived CSVs in D2 and D3. It makes no network requests.</p>
+<p>[X1] Run <a href="align.mjs">the alignment script</a> with <code>node align.mjs</code> to decode the 16 shared items from L5 and D1 (Table 4). Each block reports the four layouts separately.</p>
+<p>[X2] Run <a href="api/paired.mjs">the paired analysis</a> with <code>node api/paired.mjs</code> for the four Astra contrasts (Table 5b), the 3.25 token ranges, fixed-presentation sequences, conditional point differences and changes with the objective (Tables 7–8). Both scripts run offline with Node.js 22 or later.</p>
+<footer><a href="records/README.md">Data guide</a> · <a href="LICENSE">MIT license</a> · <a href="#top">Back to top</a></footer></main><div role="status" id="feedback"></div><script>const menu=document.querySelector('details')
+let timer
+document.addEventListener('click', async event=>{
+  if(!event.target.closest('summary'))menu.open=false
+  const link=event.target.closest('.copy')
+  if(!link)return
+  const status=document.querySelector('#feedback')
+  clearTimeout(timer)
+  try{
+    if(location.protocol==='file:')throw Error('local')
+    await navigator.clipboard.writeText(link.href)
+    status.textContent='Link copied'
+  }catch{
+    status.textContent='Copy the address from the address bar'
+  }
+  timer=setTimeout(()=>status.textContent='',3000)
+})
+</script></body></html>
