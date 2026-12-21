@@ -59,6 +59,8 @@ The section links open the [published report](https://dueyama.github.io/llm-rati
 | Table 3 | [#table-3](https://dueyama.github.io/llm-rational-players/#table-3) | [Report](paper-en.md#table-3) |
 | 4.5 Does reversing “A or B” change the action? | [#response-order](https://dueyama.github.io/llm-rational-players/#response-order) | [Report](paper-en.md#response-order) |
 | Figure 2b: Cooperation and action flips by response order | [#figure-2b](https://dueyama.github.io/llm-rational-players/#figure-2b) | [Report](paper-en.md#figure-2b) |
+| 4.6 Final-answer margins and engine disagreements | [#final-margins](https://dueyama.github.io/llm-rational-players/#final-margins) | [Report](paper-en.md#final-margins) |
+| Table 3b | [#table-3b](https://dueyama.github.io/llm-rational-players/#table-3b) | [Report](paper-en.md#table-3b) |
 | 5. Comparing the same decisions across protocols | [#comparison](https://dueyama.github.io/llm-rational-players/#comparison) | [Report](paper-en.md#comparison) |
 | Table 4 | [#table-4](https://dueyama.github.io/llm-rational-players/#table-4) | [Report](paper-en.md#table-4) |
 | 6. Hosted models on the five-point grid | [#api-models](https://dueyama.github.io/llm-rational-players/#api-models) | [Report](paper-en.md#api-models) |

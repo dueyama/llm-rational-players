@@ -2,7 +2,7 @@
 
 *The Effects of Inference Engines, Action Presentation, and Reasoning Effort on Strategic Choice*
 
-Research report · 21 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
+Research report · 21 December 2026 · Updated 22 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
 
 <a id="abstract" name="abstract"></a>
 
@@ -169,7 +169,7 @@ For the single-prompt instrumentation we used the example in Section 3.1 with th
 
 For the main comparison (AB), we crossed the generation protocol with the presence of the objective sentence. We added the immediate, no-objective condition in a later run: 29 payoffs × 4 layouts × 5 passes × 2 models × 2 engines = 2,320 requests. We matched the questions, order of presentation and seeds to the earlier immediate run. Relative to the no-objective deliberative inputs, only the channel marker changed. We completed the same four conditions for BA in a follow-up. Section 4.5 compares the two word orders, and Appendix A reports BA separately. The 3,480 additional requests cover the missing immediate conditions: 20B with and without the objective, and 120B without it, each on both engines. We retained the existing BA measurements for all other conditions. In total, 2 models × 2 engines × 2 word orders × 2 generation protocols × 2 objective settings × 29 payoffs × 4 layouts × 5 passes gave 18,560 local requests. The runs were not randomized across sessions.
 
-Five passes check repeatability. In the 120B instructed deliberative run, the vLLM records were retained after an end-of-run accounting exception because the full 1,160 requests were present and validated. A separate Ollama interruption was recovered by retaining 521 verified responses and completing the remaining 639. Those are continuations, not additional replications. The analysis uses final choices; both candidate scores need not be available after deliberation.
+Five passes check repeatability. In the 120B instructed deliberative run, the vLLM records were retained after an end-of-run accounting exception because the full 1,160 requests were present and validated. A separate Ollama interruption was recovered by retaining 521 verified responses and completing the remaining 639. Those are continuations, not additional replications. Choice analyses require a valid final letter, not both candidate scores. Section 4.6 separately examines questions with complete scores.
 
 <a id="local-measures" name="local-measures"></a>
 
@@ -375,6 +375,29 @@ The last sentence names both permitted answers. Does it matter which one comes f
 Two panels show why the lines and the counts answer different questions. With the objective, immediate 120B in vLLM cooperated 50% of the time under AB and 75% under BA at every payoff. One of the four layouts changed at each point: when B denoted C in the upper row, the answer switched from A to B. This accounts for all 29 flips.
 
 Without the objective, immediate 20B in vLLM changed action on 52/116 pairs. Yet the two curves coincide at 23 of the 29 payoffs. At each of those 23 points, one layout switched from C to D and another from D to C. The two changes canceled in the cooperation rate, concealing 46 of the 52 flips.
+
+<a id="final-margins" name="final-margins"></a>
+
+### 4.6 Did the same questions still divide the engines after deliberation?
+
+**On all 16 questions where the engines initially disagreed, they subsequently chose the same action.** We revisited the original 20B comparison with the objective stated and “A or B” fixed. After intermediate generation, both engines matched the benchmark on all five passes of each of the 16 questions. The median gap between the two answer tokens rose from 0.126 to 14.904 in Ollama and from 0.125 to 14.813 in vLLM. Only two of these 16 questions had an immediate tie in vLLM; the other 14 had opposite, nonzero rankings in the two engines.
+
+We measured the absolute logit difference between A and B at the position where the model emitted its **final answer**, not at the start of its intermediate text. As in Section 4.1, we used the difference of pre-sampling log probabilities in Ollama and the difference of raw logits in vLLM. We took the median absolute difference across five passes per question, then the median across questions. We also compared the two protocols within each question, including the four layouts at *s* = 3 whenever the scores were available.
+
+<a id="table-3b" name="table-3b"></a>
+
+| Model / engine | Immediate | After deliberation | Questions with a wider gap |
+|:--|--:|--:|--:|
+| 20B / Ollama | 1.133 | 14.378 | 105/105 |
+| 20B / vLLM | 0.875 | 14.250 | 105/105 |
+| 120B / Ollama | 4.246 | 18.664 | 109/109 |
+| 120B / vLLM | 4.875 | 18.125 | 109/109 |
+
+*Table 3b. Median absolute A–B logit gap at the final answer, AB with the objective [L10]. Within each model, all four measurements use the same questions. These are gaps between letters within an engine, not differences between engines.*
+
+Of 116 questions per model, both engines returned valid letters on every pass under both protocols for 111 questions at 20B and 116 at 120B. Five 20B questions reached the generation limit in one engine. A further six questions at 20B and seven at 120B lacked at least one candidate score. We retained those questions for comparing choices but excluded them from Table 3b. An unreported score is not a tie.
+
+**One new disagreement appeared at 20B.** On the 111 comparable questions, the engines disagreed on 16 before deliberation and one afterwards. At *s* = 4.50 with A denoting cooperation in the lower row, both initially chose B. After deliberation, Ollama still chose B (median A minus B: −14.105), while vLLM chose A (+12.000), the benchmark action. Each answer repeated on all five passes. At 120B, disagreements went from zero to one in 116; the sole difference was at *s* = 3, where either action is optimal against D.
 
 <a id="comparison" name="comparison"></a>
 
@@ -651,7 +674,9 @@ An explicit objective was neither sufficient for high agreement under immediate 
 
 The contrast also concerns sensitivity to wording. Reversing the letters changed fewer decisions with intermediate generation in every model–engine combination, both with and without the objective (Figure 2b). This result is distinct from agreement with the theoretical prediction. Always choosing the upper row would be insensitive to this wording change, yet it would fail to track the payoff. Here we observed both greater stability under the wording change and closer agreement with the predicted switch.
 
-This evidence concerns one change to one English instruction. The protocols change both the channel marker and the opportunity to use generated text. We added the missing immediate conditions later, rather than interleaving all conditions at random. The final letter alone identifies neither a particular deduction nor a motive. Terra at none matched on 62 of 64 non-tied presentations. An API setting of none is not equivalent to forcing the first generated token to be the answer.
+A wider final gap makes it harder for a small rounding change at the output to reverse the choice. It does not guarantee that the choice is correct. At 4.50 the two engines favored opposite letters by large margins (Section 4.6). The intermediate text was not held fixed across engines. We therefore cannot locate the first divergence or attribute the disappearance of the original 16 disagreements to rounding alone.
+
+The wording comparison concerns one change to one English instruction. The protocols change both the channel marker and the opportunity to use generated text. We added the missing immediate conditions later, rather than interleaving all conditions at random. The final letter alone identifies neither a particular deduction nor a motive. Terra at none matched on 62 of 64 non-tied presentations. An API setting of none is not equivalent to forcing the first generated token to be the answer.
 
 <a id="fifty-percent" name="fifty-percent"></a>
 
@@ -787,6 +812,7 @@ The files below are frozen extracts from December 2026. Run `node local/verify.m
 - L7. [Immediate answers without the objective](local/data/immediate-no-goal.csv). The verification script joins these 2,320 requests to L5 to reproduce the four AB conditions and the paired comparisons in Section 4.4.
 - L8. [Additional immediate answers, BA](local/data/immediate-ba-fill.csv). The `mode` column distinguishes responses with (`instant`) and without (`instant_no_goal`) the objective. Combine L5, L7 and L8 to compare the two word orders.
 - L9. [Cooperation and paired flips by payoff](local/data/order-overlay.csv). Figure 2b uses one row per model, engine, protocol, objective and payoff. Rates are fractions; `delta_pp` is BA minus AB in percentage points. `stable` counts eligible pairs and `C_to_D` and `D_to_C` give the two directions from AB to BA.
+- L10. [Immediate](records/immediate.csv) and [deliberative](records/deliberative.csv) request records. Run `python3 local/game_reason_margin.py .` from the repository root to reproduce Section 4.6 and Table 3b. Supply a new output directory as a second argument for question-level and summary CSVs. Use `goal`, `AB`, `common` and `all` for the table; `initial_split` selects the original disagreements.
 - [Local verification script](local/verify.mjs)
 
 <a id="api-data" name="api-data"></a>
