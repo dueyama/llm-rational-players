@@ -13,6 +13,8 @@ class WorkloadTests(unittest.TestCase):
         for i, (_, _, ids) in enumerate(plan):
             base = (i // 4) * 64
             self.assertEqual(list(ids), list(range(base+1, base+65)))
+        self.assertEqual(list(run.plan("book8-kv192", 1)), [(0, w, range(1, w + 1)) for w in (1, 2, 4, 8)])
+        self.assertEqual(list(run.plan("book16-kv192", 1)), list(run.plan("book16", 1)))
         self.assertEqual(list(run.plan("book16", 1)), [(0, w, range(1, w + 1)) for w in (1, 2, 4, 8, 16)])
         self.assertEqual([len(ids) for _, _, ids in run.plan("metal64",1)], [8,16,32,64])
         self.assertEqual(list(run.plan("burst",128)), [(0,128,range(1,129))])
