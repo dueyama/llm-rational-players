@@ -17,7 +17,7 @@ main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-wi
 <p>How long does one person wait, and when is everybody done?</p>
 <p>Daishin Ueyama · 22 December 2026 · <a href="#mac">Mac mini</a> · <a href="#method">Method</a> · <a href="#run">Try it</a></p>
 <p>In <a href="https://x.com/dueyama/status/2133568240253333860">my original benchmark on X</a>, I compared how quickly two Macs and an NVIDIA GPU could run the same language model, gpt-oss-20b. Each job paired two requests: a line of dialogue from an AI agent, then a private reflection on a fixed conversation. I tested up to eight jobs at once.</p>
-<p>In a reply, <a href="https://x.com/Alex7647276771/status/2135178520913645992">Alex asked</a> whether I’d gone beyond eight to see when individual responses started taking longer. I hadn’t. So I extended the test on the NVIDIA GPU to 16, 32, 64 and finally 128 concurrent jobs.</p>
+<p>This follow-up extends the NVIDIA test to 16, 32, 64 and 128 concurrent jobs. The aim was to see how quickly individual response times increased and whether running more jobs together still reduced the time needed to finish a fixed amount of work.</p>
 <p>In my simulation, I often need every agent’s answer before I can advance the clock. So I timed both the wait for an individual pair and the time to finish the whole batch. At 128 pairs, would it be faster to send them all at once or in two batches of 64?</p>
 <h2 id="128">One burst or two?</h2>
 <p>On an NVIDIA RTX PRO 6000 Blackwell Max-Q with vLLM, sending all 128 pairs together saved 1.06 seconds overall. The median pair, however, took 0.59 seconds longer.</p>
