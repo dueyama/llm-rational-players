@@ -1,6 +1,6 @@
 # How far can you push a single model?
 
-[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [39 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
+[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [62 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
 
 Run a short dialogue workload against **one** local gpt-oss-20b server. One pair means two sequential requests: a public sentence, then a JSON reflection on a **fixed** transcript. The second prompt does not depend on the first reply. Parallelism is across pairs, not model copies. This measures delivery of usable answers, not game performance.
 
@@ -91,8 +91,10 @@ Pick the matching profile **only after testing available headroom**. The client 
 
 |Experiment|Command|Schedule|
 |---|---|---|
+|RTX, fixed 256-slot server| `python3 run.py --profile fixed256 --allow-wide --out runs/fixed256` |Start a fresh server with `--max-num-seqs 256` only after confirming capacity. One burst per width from 1 to 256, doubling each time. Exactly N jobs with IDs 1–N. No restarts or refills.|
+|RTX, fixed 64-slot control| `python3 run.py --profile fixed64 --allow-wide --out runs/fixed64` |Fresh server, `--max-num-seqs 64`. Same first seven bursts as above (1 to 64).|
 |RTX, original sweep| `python3 run.py --profile sweep64 --allow-wide --out runs/sweep` |64 pairs at each width 8,16,32,64 with IDs 1–64, then 64,32,16,8 with IDs 65–128. Free clients take the next pair.|
-|RTX vLLM and Mac mini, matched bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |Use this same command on each machine. Submit 8, 16, 32, then 64 pairs in separate bursts, IDs 1–N each time. No refills. The profile name selects the schedule, not the device.|
+|Both Macs and earlier RTX vLLM, matched bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |Use this same command on each machine. Submit 8, 16, 32, then 64 pairs in separate bursts, IDs 1–N each time. No refills. The profile name selects the schedule, not the device.|
 |Standalone 64| `python3 run.py --width 64 --allow-wide --out runs/b64` |One burst, IDs 1–64. Same inputs, different prior cache history.|
 |RTX, 128 follow-up| `python3 run.py --width 128 --allow-wide --out runs/b128` |One burst, IDs 1–128. **First restart your server with --max-num-seqs 128**. Tested only on the 96 GB RTX, not on a 32 GB Mac.|
 |MacBook Pro, initial Metal test| `python3 run.py --profile book16 --allow-wide --out runs/book-metal` |One warm-up and one burst each at 1, 2, 4, 8 and 16, restarting IDs at 1. Only the first point was measured at 512 MiB; see below.|
@@ -101,7 +103,7 @@ Pick the matching profile **only after testing available headroom**. The client 
 |RTX, 256 follow-up| `python3 run.py --profile wide256 --allow-wide --out runs/wide` |Fresh vLLM server with `--max-num-seqs 256`. Run IDs 1–128, then 129–256, then 1–256 together, in this order. No restart between blocks.|
 |RTX, Ollama bursts| `python3 run.py --engine ollama --port 11523 --threads 8 --profile metal64 --allow-wide --out runs/ollama-bursts` |Same ascending burst schedule as on the mini. The name metal64 selects the schedule, not a device.|
 
-For the [cross-device plot](https://dueyama.github.io/llm-rational-players/benchmark/#rtx-macs), select turn 0, vLLM or vLLM Metal only. Use `metal64` for both RTX and M4, `book16-kv192` for the laptop, and `wide256` for the two larger RTX points. The original `sweep64` asks a different question: how fast can a fixed 64 jobs be completed at different concurrency limits?
+For the [cross-device plot](https://dueyama.github.io/llm-rational-players/benchmark/#rtx-macs), use the `fixed256` RTX line and the two `metal64` Mac lines (turn 0, vLLM or vLLM Metal only). Each line uses a single server start. For an exact 8→16→32→64 schedule including the preceding warm-up on all three machines, use `metal64` for the RTX too. To compare server limits, use `fixed64` versus `fixed256`, never the older fixed-work `sweep64` or `wide256` experiments.
 
 **2021 MacBook Pro, M1 Max (32-core GPU, 32 GB).** For the five `M1 Max, ollama, burst` rows use Ollama 0.32.6 and the same model as the RTX. At each step start a fresh private server with a slot count equal to the client width. Here is the one-pair example, in separate terminals:
 
@@ -120,6 +122,8 @@ Stop **only your dedicated server** after each burst. Verify memory recovery, fu
 
 For each follow-up, **start a fresh server** with the same load hook, replacing the cache argument with `--kv-cache-memory-bytes 201326592` and setting `--max-num-seqs` to 8 or 16 as appropriate. The client profile sets only the request schedule, not the server configuration. Each run starts with one untimed pair (ID 0) and restarts the timed IDs at 1 for every burst. Stop if memory pressure rises. Our separate monitor required normal pressure, no new swap-outs after server readiness, and less than 1.5 GiB of additional compressed memory since launch. Before increasing width we also required less than 0.75 GiB of additional compression since server readiness. The successful runs used a different cache budget and monitoring baseline from the initial attempt; they do not establish a minimum memory requirement.
 
+**MacBook Pro, 64-slot follow-up.** With the same load hook and thread settings, use the mini’s 64-slot, 512 MiB command and `metal64`. Do not escalate without memory, thermal and power checks. Our separate safety monitor required the preceding burst to have <37% sampled KV usage before doubling, no preemptions, and the same memory limits as above. The first attempt (`book64-first` in the CSV, same schedule stopped after 32) halted because one reply wrapped JSON in Markdown. On a fresh server we allowed a single such reply to proceed to the next width if the enclosed JSON passed, without changing scoring or resource limits. Both attempts counted that pair as invalid. The portable client reports exit 2 for incomplete validity after writing the summary.
+
 **RTX Ollama setup.** Only on an idle machine with ample capacity, use a dedicated loopback instance with an unused port, the previously tested model and no other server holding the GPU. The 96 GB card ran Ollama 0.32.6, gpt-oss:20b (MXFP4, manifest SHA-256 `17052f91a42e97930aa6e28a6c6c06a983e6a58dbb00434885a0cf5313e376f7`). The final run used these settings; begin with one slot for capacity checks, not 64.
 
 ```sh
@@ -137,7 +141,7 @@ For Ollama, `--engine ollama` uses raw generation with thinking disabled, contex
 * Each run excludes one warm-up pair (ID 0) and all server startup time. Raw Harmony prompts use a final-channel prefix and a trial ID. Each request uses seed 930100150 + ID, temperature 0.2, stop `<|end|>`, and a 256/512 output cap. vLLM adds top-p 0.9, top-k 40, repetition penalty 1.1 and no automatic special tokens. Outputs and timings are not deterministic.
 * `summary.json` has one row per block. `elapsed_s` is time to finish the whole block. Median and inclusive P95 are measured from worker start, excluding client queue time. Pair timings include invalid pairs. A pair counts toward pairs/min only if both requests stop normally, the sentence is nonempty and the reflection parses as JSON with all six required keys. This checks format, not meaning. Output tokens/s includes all replies. Nonzero exit: inspect partial files. Exit 2 can indicate an invalid pair or a CLI usage error.
 * `pass*.json` contains outputs, prompt hashes, timings and sampled metrics. To combine two passes concatenate pair durations before calculating the median and P95; divide total valid pairs by summed seconds and multiply by 60. Do not average rates. The reference CSV gives individual blocks, not pooled quantiles. Filter by engine and profile first: the standalone 128 and the two 128 blocks in wide256 have different server limits and cache histories. The 256 burst replays the complete inputs of the preceding two blocks, which can favor prefix reuse.
-* `peak_running` is sampled from the local vLLM server every ~0.1 s (~0.5 s for metal64 and all book profiles). Use a dedicated single-model instance. A lower sample may mean a missed peak or queuing; null means unavailable, **not zero**. KV fraction is of the server's cache pool, not device RAM. No concurrency inference is made from Ollama client counts.
+* `peak_running` is sampled from the local vLLM server every ~0.1 s (~0.5 s for metal64, all book profiles and fixed64/fixed256 at widths ≥8). Use a dedicated single-model instance. A lower sample may mean a missed peak or queuing; null means unavailable, **not zero**. KV fraction is of the server's cache pool, not device RAM. No concurrency inference is made from Ollama client counts.
 * For comparisons, share the summary, command, chip, memory, OS, engine/plugin versions, model revision, server limits, GPU verification and any memory warnings. Review files before sharing. Do not include hostnames, private paths or credentials. The scripts never publish results.
 
 [Back to the report](../README.md) · [MIT license](../LICENSE)

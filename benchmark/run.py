@@ -13,11 +13,19 @@ from workload import CASES, prompt_hash, trial_prompt, valid_output
 
 
 BURSTS = {
+    "fixed64": (1, 2, 4, 8, 16, 32, 64),
+    "fixed256": (1, 2, 4, 8, 16, 32, 64, 128, 256),
     "metal64": (8, 16, 32, 64),
     "book16": (1, 2, 4, 8, 16),
     "book8-kv192": (1, 2, 4, 8),
     "book16-kv192": (1, 2, 4, 8, 16),
 }
+
+
+def sampling_interval(profile, width):
+    if profile in ("fixed64", "fixed256") and width < 8:
+        return 0.1
+    return 0.5 if profile in BURSTS else 0.1
 
 
 def plan(profile, width):
@@ -190,10 +198,11 @@ def main():
     def save(name, row):
         (args.out / name).write_text(json.dumps(row, indent=2)+"\n", encoding="utf-8")
 
-    interval = 0.5 if args.profile in BURSTS else 0.1
+    intervals = [sampling_interval(args.profile, w) for _, w, _ in steps]
     save("settings.json", dict(engine=args.engine, model=model, profile=args.profile,
                                widths=[w for _,w,_ in steps], timeout=args.timeout,
-                               threads=args.threads, metrics_interval_s=interval))
+                               threads=args.threads, metrics_interval_s=intervals[0] if len(set(intervals)) == 1 else None,
+                               metrics_intervals_s=intervals))
     warm = client.pair(0, time.monotonic())
     save("warm.json", warm)
     if not valid(warm):
@@ -201,7 +210,7 @@ def main():
     save("initial_metrics.json", client.metrics())
     results = []
     for turn, width, ids in steps:
-        b = block(client, width, ids, interval)
+        b = block(client, width, ids, sampling_interval(args.profile, width))
         report = dict(turn=turn, **summary(b))
         save(f"pass{turn}-{width}.json", dict(**b, summary=report))
         results.append(report)

@@ -20,6 +20,17 @@ class WorkloadTests(unittest.TestCase):
                          [(0, w, range(1, w + 1)) for w in (8, 16, 32, 64)])
         self.assertEqual(list(run.plan("burst",128)), [(0,128,range(1,129))])
 
+    def test_fixed_limit(self):
+        small = list(run.plan("fixed64", 1))
+        large = list(run.plan("fixed256", 1))
+        self.assertEqual(small, large[:7])
+        self.assertEqual(large, [(0, 2**i, range(1, 2**i+1)) for i in range(9)])
+        for profile, steps in (("fixed64", small), ("fixed256", large)):
+            for _, w, ids in steps:
+                self.assertEqual(run.sampling_interval(profile, w), 0.1 if w < 8 else 0.5)
+        self.assertEqual(run.sampling_interval("metal64", 8), 0.5)
+        self.assertEqual(run.sampling_interval("wide256", 128), 0.1)
+
     def test_wide(self):
         first, second, together = run.plan("wide256", 1)
         self.assertEqual([first[:2],second[:2],together[:2]], [(0,128),(1,128),(0,256)])
