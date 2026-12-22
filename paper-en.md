@@ -24,7 +24,7 @@ We also examined 3,296 API responses. Across three Astra generations and five re
 
 This study grew out of a comparison of inference speed for the same language model, gpt-oss-20b, on our everyday Macs and a high-end NVIDIA GPU. The [benchmark article on X](https://x.com/dueyama/status/2133568240253333860) [5] describes the benchmark and its results.
 
-The [companion benchmark](https://dueyama.github.io/llm-rational-players/benchmark/) extends the speed measurements to 128 concurrent pairs and includes [code and instructions](https://github.com/dueyama/llm-rational-players/tree/main/benchmark). These timing runs are separate from the strategic-choice data below.
+The [companion benchmark](https://dueyama.github.io/llm-rational-players/benchmark/) extends the speed measurements to 256 concurrent pairs and includes [code and instructions](https://github.com/dueyama/llm-rational-players/tree/main/benchmark). These timing runs are separate from the strategic-choice data below.
 
 The scenario involved two workers and two jobs: maintaining shared equipment and carrying out individual production. Each job required one person. Both workers had chosen production. After a short exchange, one worker was asked to rate, on a scale from 0 to 5, how strongly it felt **personally responsible for switching** to maintenance. The model supplied a rating; a separate program decided whether the worker would switch.
 
@@ -744,7 +744,7 @@ The [first article on X](https://x.com/dueyama/status/2133568240253333860) was a
 
 After reading this report, [Jan asked a second question](https://x.com/JanKnochenhauer/status/2135042401626370092): if the model could deliberate, would the engines still disagree on the *same* questions? We went back to the 16 disagreements in the immediate 20B comparison and measured the gap between A and B at the final answer. The engines now agreed on all 16, but disagreed on a question they had previously answered alike. We added [Section 4.6](#final-margins) and [replied with the results](https://x.com/dueyama/status/2135159083351285814).
 
-Meanwhile, [Alex asked](https://x.com/Alex7647276771/status/2135178520913645992) what happened to response times beyond eight concurrent jobs. That took us back to the original speed experiment, this time [up to 128 jobs on one GPU](https://dueyama.github.io/llm-rational-players/benchmark/).
+Meanwhile, [Alex asked](https://x.com/Alex7647276771/status/2135178520913645992) what happened to response times beyond eight concurrent jobs. That took us back to the original speed experiment, this time [up to 256 jobs on one GPU](https://dueyama.github.io/llm-rational-players/benchmark/).
 
 We thank these readers for asking questions while the work was still in progress. The links record how the study developed. The evidence for the answers is in the measurements and code.
 

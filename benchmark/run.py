@@ -17,6 +17,10 @@ def plan(profile, width):
         for turn, widths in enumerate(((8, 16, 32, 64), (64, 32, 16, 8))):
             for w in widths:
                 yield turn, w, range(1 + 64 * turn, 65 + 64 * turn)
+    elif profile == "wide256":
+        yield 0, 128, range(1, 129)
+        yield 1, 128, range(129, 257)
+        yield 0, 256, range(1, 257)
     elif profile == "metal64":
         for w in (8, 16, 32, 64):
             yield 0, w, range(1, w + 1)
@@ -24,11 +28,13 @@ def plan(profile, width):
         yield 0, width, range(1, width + 1)
 
 
-def payload(engine, model, case, number):
+def payload(engine, model, case, number, threads=None):
     common = dict(model=model, prompt=trial_prompt(case, number), stream=False)
     settings = dict(temperature=0.2, seed=930100150 + number, stop=["<|end|>"])
     limit = CASES[case]["num_predict"]
     if engine == "ollama":
+        if threads is not None:
+            settings["num_thread"] = threads
         return dict(**common, raw=True, think=False, keep_alive="30m",
                     options=dict(**settings, num_ctx=4096, num_predict=limit))
     return dict(**common, **settings, top_p=0.9, top_k=40, repetition_penalty=1.1,
@@ -36,7 +42,8 @@ def payload(engine, model, case, number):
 
 
 class Client:
-    def __init__(self, engine, model, port, timeout):
+    def __init__(self, engine, model, port, timeout, threads=None):
+        self.threads = threads
         self.engine, self.model, self.port, self.timeout = engine, model, port, timeout
 
     def request(self, path, body=None):
@@ -78,7 +85,7 @@ class Client:
         rows = []
         for case in ("utterance", "reflection"):
             t = time.monotonic()
-            body = payload(self.engine, self.model, case, number)
+            body = payload(self.engine, self.model, case, number, self.threads)
             if self.engine == "ollama":
                 data = self.request("/api/generate", body)
                 text = data["response"].strip()
@@ -152,9 +159,10 @@ def main():
     parser.add_argument("--port", type=int)
     parser.add_argument("--model")
     parser.add_argument("--timeout", type=int, default=360)
+    parser.add_argument("--threads", type=int, help="Ollama num_thread, not client width")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--profile", choices=["sweep64", "metal64"], default="burst")
-    mode.add_argument("--width", type=int, choices=[1, 2, 4, 8, 16, 32, 64, 128], default=1)
+    mode.add_argument("--profile", choices=["sweep64", "metal64", "wide256"], default="burst")
+    mode.add_argument("--width", type=int, choices=[1, 2, 4, 8, 16, 32, 64, 128, 256], default=1)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--allow-wide", action="store_true", help="required above 8 clients")
     args = parser.parse_args()
@@ -162,11 +170,13 @@ def main():
     if max(w for _, w, _ in steps) > 8 and not args.allow_wide:
         parser.error("Check memory and server capacity before adding --allow-wide")
     ollama = args.engine == "ollama"
+    if args.threads is not None and (not ollama or args.threads < 1):
+        parser.error("--threads requires Ollama and a positive count")
     port = args.port if args.port is not None else (11434 if ollama else 8000)
     if not 1 <= port <= 65535 or args.timeout <= 0:
         parser.error("invalid port or timeout")
     model = args.model or ("gpt-oss:20b" if ollama else "gpt-oss-20b")
-    client = Client(args.engine, model, port, args.timeout)
+    client = Client(args.engine, model, port, args.timeout, args.threads)
     args.out.mkdir(parents=True, exist_ok=False)
 
     def save(name, row):
@@ -175,7 +185,7 @@ def main():
     interval = 0.5 if args.profile == "metal64" else 0.1
     save("settings.json", dict(engine=args.engine, model=model, profile=args.profile,
                                widths=[w for _,w,_ in steps], timeout=args.timeout,
-                               metrics_interval_s=interval))
+                               threads=args.threads, metrics_interval_s=interval))
     warm = client.pair(0, time.monotonic())
     save("warm.json", warm)
     if not valid(warm):

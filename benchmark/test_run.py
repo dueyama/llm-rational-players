@@ -16,6 +16,14 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual([len(ids) for _, _, ids in run.plan("metal64",1)], [8,16,32,64])
         self.assertEqual(list(run.plan("burst",128)), [(0,128,range(1,129))])
 
+    def test_wide(self):
+        first, second, together = run.plan("wide256", 1)
+        self.assertEqual([first[:2],second[:2],together[:2]], [(0,128),(1,128),(0,256)])
+        self.assertEqual(list(first[2])+list(second[2]), list(together[2]))
+        self.assertEqual(list(together[2]), list(range(1,257)))
+        o = run.payload("ollama", "gpt-oss:20b", "reflection", 256, 8)
+        self.assertEqual(o["options"]["num_thread"], 8)
+
     def test_payloads(self):
         v = run.payload("vllm", "gpt-oss-20b", "utterance", 1)
         o = run.payload("ollama", "gpt-oss:20b", "utterance", 1)

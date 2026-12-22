@@ -1,6 +1,6 @@
 # How far can you push a single model?
 
-[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [13 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
+[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [20 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
 
 Run a short dialogue workload against **one** local gpt-oss-20b server. One pair means two sequential requests: a public sentence, then a JSON reflection on a **fixed** transcript. The second prompt does not depend on the first reply. Parallelism is across pairs, not model copies. This measures delivery of usable answers, not game performance.
 
@@ -21,7 +21,7 @@ ollama list
 python3 run.py --engine ollama --out runs/ollama-one
 ```
 
-If missing, `ollama pull gpt-oss:20b` downloads a large model. This is an optional check, **not** the vLLM reference configuration. For the main experiment follow sections 2–3 instead. Do not load the model twice on the same machine.
+If missing, `ollama pull gpt-oss:20b` downloads a large model. This is a smoke test. The timed Ollama profile below used a dedicated server. For the main experiment follow sections 2–3 instead. Do not load the model twice on the same machine.
 
 **Resource precautions.** Use a machine you control or have permission to use. Check existing work, memory pressure, swap and available disk space before loading the model. The example server commands are hardware-specific, not universal safe limits. Start at width 1. Increase in steps only while there is ample headroom. Monitor Activity Monitor → Memory on macOS or `nvidia-smi` and `free -h` on Linux. Stop on rising pressure, swap growth, competing workloads or CPU fallback. The client has no system watchdog. Interrupting it may leave submitted work on the server. Stop only your own server (Ctrl-C in its terminal); verify memory is released. Do not expose these endpoints to the network.
 
@@ -87,7 +87,7 @@ python3 run.py --out runs/one
 python3 run.py --width 8 --out runs/eight
 ```
 
-Pick the matching profile **only after testing available headroom**. The client refuses more than eight without `--allow-wide`. For an intermediate step use e.g. `--width 16 --allow-wide`. The two profiles do not have the same total workload.
+Pick the matching profile **only after testing available headroom**. The client refuses more than eight without `--allow-wide`. For an intermediate step use e.g. `--width 16 --allow-wide`. The profiles do not have the same total workload.
 
 |Experiment|Command|Schedule|
 |---|---|---|
@@ -95,6 +95,18 @@ Pick the matching profile **only after testing available headroom**. The client 
 |Mac mini, original bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |One burst each at 8,16,32,64; exactly that many pairs, IDs starting at 1 each time.|
 |Standalone 64| `python3 run.py --width 64 --allow-wide --out runs/b64` |One burst, IDs 1–64. Same inputs, different prior cache history.|
 |RTX, 128 follow-up| `python3 run.py --width 128 --allow-wide --out runs/b128` |One burst, IDs 1–128. **First restart your server with --max-num-seqs 128**. Tested only on the 96 GB RTX, not on a 32 GB Mac.|
+|RTX, 256 follow-up| `python3 run.py --profile wide256 --allow-wide --out runs/wide` |Fresh vLLM server with `--max-num-seqs 256`. Run IDs 1–128, then 129–256, then 1–256 together, in this order. No restart between blocks.|
+|RTX, Ollama bursts| `python3 run.py --engine ollama --port 11523 --threads 8 --profile metal64 --allow-wide --out runs/ollama-bursts` |Same ascending burst schedule as on the mini. The name metal64 selects the schedule, not a device.|
+
+**RTX Ollama setup.** Only on an idle machine with ample capacity, use a dedicated loopback instance with an unused port, the previously tested model and no other server holding the GPU. The 96 GB card ran Ollama 0.32.6, gpt-oss:20b (MXFP4, manifest SHA-256 `17052f91a42e97930aa6e28a6c6c06a983e6a58dbb00434885a0cf5313e376f7`). The final run used these settings; begin with one slot for capacity checks, not 64.
+
+```sh
+env -u DISPLAY OLLAMA_HOST=127.0.0.1:11523 OLLAMA_NUM_PARALLEL=64 \
+  OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_MAX_LOADED_MODELS=1 GOMAXPROCS=8 \
+  OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+Check for 25/25 GPU layers and 64 slots of 4,096 tokens each in the server log. The reference `peak_slots` counts simultaneous active (slot ID, task ID) pairs between `launch_slot_` and `release`, excluding warm-up, with two starts and two releases per pair. The portable client does not read the server log. Leave this field blank if unavailable. We did not try 128 or 256 Ollama slots.
 
 For Ollama, `--engine ollama` uses raw generation with thinking disabled, context 4,096, a 30-minute keep-alive and backend sampling defaults except seed and temperature. Client width is **not** server concurrency. If controlling your own Ollama instance, set `OLLAMA_NUM_PARALLEL` before launch and verify slots and GPU use independently. More slots can reserve substantial memory. Do not use Ollama as a substitute for a vLLM reference row.
 
@@ -102,7 +114,7 @@ For Ollama, `--engine ollama` uses raw generation with thinking disabled, contex
 
 * Each run excludes one warm-up pair (ID 0) and all server startup time. Raw Harmony prompts use a final-channel prefix and a trial ID. Each request uses seed 930100150 + ID, temperature 0.2, stop `<|end|>`, and a 256/512 output cap. vLLM adds top-p 0.9, top-k 40, repetition penalty 1.1 and no automatic special tokens. Outputs and timings are not deterministic.
 * `summary.json` has one row per block. `elapsed_s` is time to finish the whole block. Median and inclusive P95 are measured from worker start, excluding client queue time. Pair timings include invalid pairs. A pair counts toward pairs/min only if both requests stop normally, the sentence is nonempty and the reflection parses as JSON with all six required keys. This checks format, not meaning. Output tokens/s includes all replies. Nonzero exit: inspect partial files. Exit 2 can indicate an invalid pair or a CLI usage error.
-* `pass*.json` contains outputs, prompt hashes, timings and sampled metrics. To combine two passes concatenate pair durations before calculating the median and P95; divide total valid pairs by summed seconds and multiply by 60. Do not average rates. The reference CSV gives individual blocks, not pooled quantiles.
+* `pass*.json` contains outputs, prompt hashes, timings and sampled metrics. To combine two passes concatenate pair durations before calculating the median and P95; divide total valid pairs by summed seconds and multiply by 60. Do not average rates. The reference CSV gives individual blocks, not pooled quantiles. Filter by engine and profile first: the standalone 128 and the two 128 blocks in wide256 have different server limits and cache histories. The 256 burst replays the complete inputs of the preceding two blocks, which can favor prefix reuse.
 * `peak_running` is sampled from the local vLLM server every ~0.1 s (~0.5 s for metal64). Use a dedicated single-model instance. A lower sample may mean a missed peak or queuing; null means unavailable, **not zero**. KV fraction is of the server's cache pool, not device RAM. No concurrency inference is made from Ollama client counts.
 * For comparisons, share the summary, command, chip, memory, OS, engine/plugin versions, model revision, server limits, GPU verification and any memory warnings. Review files before sharing. Do not include hostnames, private paths or credentials. The scripts never publish results.
 

@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>128 pairs on one GPU · Dialogue benchmark</title>
+<title>256 pairs on one GPU · Dialogue benchmark</title>
 <link rel="stylesheet" href="../scripts/report.css">
 <style>
 main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-width:100%}
@@ -13,14 +13,23 @@ main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-wi
 </style></head>
 <body><header><a href="../">← Research report</a><a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark">Code &amp; instructions ↗</a></header>
 <main>
-<h1>128 pairs on one GPU</h1>
+<h1>256 pairs on one GPU</h1>
 <p>How long does one person wait, and when is everybody done?</p>
-<p>Daishin Ueyama · 22 December 2026 · <a href="#mac">Mac mini</a> · <a href="#method">Method</a> · <a href="#run">Try it</a></p>
+<p>Daishin Ueyama · 22 December 2026 · <a href="#256">256 jobs</a> · <a href="#ollama">Ollama</a> · <a href="#mac">Mac mini</a> · <a href="#method">Method</a> · <a href="#run">Try it</a></p>
 <p>In <a href="https://x.com/dueyama/status/2133568240253333860">my original benchmark on X</a>, I compared how quickly two Macs and an NVIDIA GPU could run the same language model, gpt-oss-20b. Each job paired two requests: a line of dialogue from an AI agent, then a private reflection on a fixed conversation. I tested up to eight jobs at once.</p>
-<p>This follow-up extends the NVIDIA test to 16, 32, 64 and 128 concurrent jobs. The aim was to see how quickly individual response times increased and whether running more jobs together still reduced the time needed to finish a fixed amount of work.</p>
-<p>In my simulation, I often need every agent’s answer before I can advance the clock. So I timed both the wait for an individual pair and the time to finish the whole batch. At 128 pairs, would it be faster to send them all at once or in two batches of 64?</p>
-<h2 id="128">One burst or two?</h2>
-<p>On an NVIDIA RTX PRO 6000 Blackwell Max-Q with vLLM, sending all 128 pairs together saved 1.06 seconds overall. The median pair, however, took 0.59 seconds longer.</p>
+<p>This follow-up extends the NVIDIA test to 256 concurrent jobs with vLLM and 64 with Ollama. The aim was to see how quickly individual response times increased and whether running more jobs together still reduced the time needed to finish a fixed amount of work.</p>
+<p>In my simulation, I often need every agent’s answer before I can advance the clock. So I timed both the wait for an individual pair and the time to finish the whole batch. What happens when I double the batch size again?</p>
+<h2 id="256">256 at once: the batch finishes sooner, the median job takes longer</h2>
+<p>On a single NVIDIA RTX PRO 6000 Blackwell Max-Q, vLLM finished 256 pairs in <strong>4.22 seconds</strong>. Splitting the same work into two bursts of 128 took <strong>5.48 seconds</strong> in total. That is 30% more valid pairs per second, but a 60% longer median wait once a pair started.</p>
+<figure><a href="wide256.png"><img src="wide256.png" width="1200" height="630" alt="Going from two bursts of 128 to one of 256 cut elapsed time from 5.48 to 4.22 seconds and raised median pair latency from 2.33 to 3.74 seconds."></a>
+<figcaption>The median excludes time waiting for the second burst to start. All 512 pair executions passed the format check.</figcaption></figure>
+<div tabindex="0" class="wide"><table><thead><tr><th>Schedule</th><th>Median / pair</th><th>P95</th><th>Valid pairs</th><th>Pairs/min</th><th>Output tokens</th></tr></thead>
+<tbody><tr><td>128 twice</td><td>2.33 s</td><td>2.62 s</td><td>256/256</td><td>2,803</td><td>40,167</td></tr>
+<tr><td>256 once</td><td>3.74 s</td><td>4.06 s</td><td>256/256</td><td>3,640</td><td>40,046</td></tr></tbody></table></div>
+<p>One warm server, with a 256-sequence limit, processed IDs 1–128 in 2.72 s and 129–256 in 2.76 s. Then it replayed IDs 1–256 together. The server reached 256 running requests. The last burst could reuse cached prefixes from both earlier bursts. We did not reverse the order, isolate cache effects or measure a sustained minute of traffic. The rates are extrapolated from these short timings.</p>
+<p>Peak observed device use in this run was 40,081 MiB. Peak use of the reserved KV pool went from 4.29% in the two smaller bursts to 8.48% in the larger one. That is a fraction of the pool, not a fraction of all 96 GB.</p>
+<h2 id="128">The earlier test: 128 at once or 64 twice?</h2>
+<p>In the earlier comparison, with a server limit of 64 and then 128, sending all 128 pairs together saved 1.06 seconds overall. The median pair, however, took 0.59 seconds longer.</p>
 <div class="compare" role="group" aria-label="Total elapsed time, bars start at zero">
 64 pairs twice <strong>3.92 s</strong><div class="bar slow"></div>
 128 pairs at once <strong>2.86 s</strong><div class="bar" style="width:72.94%"></div>
@@ -41,6 +50,16 @@ main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-wi
 </tbody></table></div>
 <p>Over these four widths, the median increased by about 0.19 seconds per doubling. Extending that line gives 1.89 seconds at 128. We measured 2.32. This is a reason to test more widths, not evidence of an exact point of saturation.</p>
 <p>From the original sweep to the 128-wide run, peak observed GPU memory changed from 39,277 to 39,531 MiB. The model was shared and the server had already reserved a cache pool. Peak use <em>within</em> that pool rose from 2.12% at 64 to 4.36% at 128. Long, unrelated conversations could use much more.</p>
+<h2 id="ollama">Does the same GPU do this with Ollama?</h2>
+<p>Ollama also reached 64 active slots. Yet the same 64 inputs took <strong>28.42 s</strong>, versus <strong>1.97 s</strong> in the first 64-wide vLLM block. Concurrency alone does not tell you the throughput.</p>
+<div tabindex="0" class="wide"><table><thead><tr><th>Ollama burst</th><th>Peak slots</th><th>Time for burst</th><th>Median / pair</th><th>Valid pairs</th><th>Valid pairs/min</th></tr></thead><tbody>
+<tr><td>8</td><td>8</td><td>5.71 s</td><td>5.58 s</td><td>7/8</td><td>73.6</td></tr>
+<tr><td>16</td><td>16</td><td>10.03 s</td><td>9.63 s</td><td>16/16</td><td>95.7</td></tr>
+<tr><td>32</td><td>32</td><td>18.24 s</td><td>17.67 s</td><td>32/32</td><td>105.2</td></tr>
+<tr><td>64</td><td>64</td><td>28.42 s</td><td>26.11 s</td><td>63/64</td><td>133.0</td></tr>
+</tbody></table></div>
+<p>Ollama 0.32.6 used 64 fixed slots throughout, with all 25 layers on the GPU. We counted overlapping tasks in the slot logs. Each row is one burst, not the fixed 64-pair sweep above. Two reflections wrapped otherwise complete JSON in Markdown fences. We counted both as invalid without retrying and kept their time in the total.</p>
+<p>At width 64, Ollama produced 8,344 tokens and vLLM 9,831. Model packaging, sampling settings, cache history and execution paths differ. These are timings for two configurations, not a profile of where Ollama spent its time. We stopped at 64 Ollama slots to limit resource use.</p>
 <h2 id="mac">Can a Mac mini run 64 at once?</h2>
 <p>Yes. The 32 GB M4 mini also reached 64 running requests. Its 64 pairs finished in <strong>82.96 seconds</strong>. The first matching RTX burst took <strong>1.97 seconds</strong>. That is a 42.1× elapsed-time ratio for these configurations, not for one chat.</p>
 <div tabindex="0" class="wide"><table><thead><tr><th>M4 burst size</th><th>Time for burst</th><th>Median / pair</th><th>Pairs/min</th><th>Peak running</th></tr></thead>
@@ -48,11 +67,11 @@ main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-wi
 <tr><td>16</td><td>42.27 s</td><td>37.33 s</td><td>22.7</td><td>16</td></tr>
 <tr><td>32</td><td>56.58 s</td><td>51.67 s</td><td>33.9</td><td>32</td></tr>
 <tr><td>64</td><td>82.96 s</td><td>75.40 s</td><td>46.3</td><td>64</td></tr></tbody></table></div>
-<p>Unlike the RTX sweep, the mini ran just one burst at each width. Only the 64-wide block matches the RTX in both inputs and submission pattern. The mini generated 9,476 tokens, the RTX 9,831. CUDA and MLX/Metal, cache sizes and batching limits differ, so this comparison cannot isolate hardware or software. A 32 GB M1 Max Studio run was stopped at a memory-pressure warning before the first timed block completed. There is no 128-wide Mac result here.</p>
+<p>Unlike the RTX vLLM sweep, the mini ran just one burst at each width. Only the 64-wide block matches the RTX vLLM sweep in both inputs and submission pattern. The mini generated 9,476 tokens, the RTX 9,831. CUDA and MLX/Metal, cache sizes and batching limits differ, so this comparison cannot isolate hardware or software. A 32 GB M1 Max Studio run was stopped at a memory-pressure warning before the first timed block completed. The mini did not clear the preflight memory threshold for a separate 16-slot Ollama run. No Mac was tested at 128 or 256.</p>
 <h2 id="method">What was timed?</h2>
-<p>One pair is a sentence spoken to a partner, followed by a structured reflection on a fixed transcript. We checked for two normal stops, a nonempty sentence and a JSON object with six required keys. Timing begins when a client worker takes a pair, not when it enters the client queue. Block time includes the last completion. Rates pool valid pairs over total measured seconds. The 512 sweep pairs, 128 follow-up pairs and 120 mini pairs all passed.</p>
-<p>The RTX sweep used IDs 1–64 in ascending order of width, then 65–128 in descending order. The follow-up used IDs 1–128 together. The mini used IDs 1 through the burst size. Input hashes matched for shared IDs. Each server received one untimed warm-up pair. Repeated prefixes favor cache reuse. The 128-wide server took 98 seconds to start; the reported 2.86 seconds excludes that time.</p>
-<p>All runs used native MXFP4 gpt-oss-20b with a 4,096-token context and vLLM 0.35.0. The RTX used a 40% GPU memory target. The mini used vLLM Metal 0.35.0, MLX 0.32.5, a 512 MiB KV pool and a 1,024-token batching limit. See the <a href="reference.csv">per-block CSV</a> and <a href="https://github.com/dueyama/llm-rational-players/blob/main/benchmark/workload.py">fixed prompts</a>.</p>
+<p>One pair is a sentence spoken to a partner, followed by a structured reflection on a fixed transcript. We checked for two normal stops, a nonempty sentence and a JSON object with six required keys. Timing begins when a client worker takes a pair, not when it enters the client queue. Block time includes the last completion. Rates pool valid pairs over total measured seconds. The 512 sweep pairs, 128 standalone pairs, 512 wide-test pairs and 120 mini pairs all passed. Ollama passed 118/120.</p>
+<p>The RTX sweep used IDs 1–64 in ascending order of width, then 65–128 in descending order. The follow-up used IDs 1–128 together. The mini and RTX Ollama bursts used IDs 1 through the burst size. Input hashes matched for shared IDs. Each server received one untimed warm-up pair. Repeated prefixes favor cache reuse. The 128-wide server took 98 seconds to start; the reported 2.86 seconds excludes that time.</p>
+<p>All runs used native MXFP4 gpt-oss-20b with a 4,096-token context and raw Harmony prompts. The RTX vLLM 0.35.0 runs used a 40% GPU memory target. The mini used vLLM Metal 0.35.0, MLX 0.32.5, a 512 MiB KV pool and a 1,024-token batching limit. See the <a href="reference.csv">per-block CSV</a> and <a href="https://github.com/dueyama/llm-rational-players/blob/main/benchmark/workload.py">fixed prompts</a>.</p>
 <h2 id="run">What about a newer Mac Studio?</h2>
 <p>I don’t own one. If you do, how long does the same model take to finish 64 pairs? Please start small and stop if memory pressure rises. The <a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark#readme">step-by-step guide</a> includes a one-pair test and a checklist for reporting results.</p>
 <footer><a href="../">Research report</a> · <a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark">Code on GitHub</a> · <a href="https://x.com/dueyama/status/2133568240253333860">Original benchmark on X</a> · <a href="../LICENSE">MIT license</a></footer>
