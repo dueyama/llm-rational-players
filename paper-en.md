@@ -734,6 +734,20 @@ Contrary to our initial prediction, the two engines did not disagree more often 
 
 For Luna, reply-order flips were less frequent at low effort than at none. For Astra, the clearest contrast at 3.25 was between row positions. At low and high effort, Astra 6.3 chose the upper row on every presentation at that payoff. Reversing the reply order never changed the action, but exchanging the rows always did. A stable answer under one change of presentation is therefore not enough to show that a player follows the incentives.
 
+<a id="research-in-public" name="research-in-public"></a>
+
+## Research in Public
+
+The [first article on X](https://x.com/dueyama/status/2133568240253333860) was about speed. A short aside at the end described something we had not set out to measure: the two engines gave different ratings of how responsible a worker felt for switching roles. [Jan Knochenhauer asked](https://x.com/JanKnochenhauer/status/2133920073349808436) whether the difference would persist with the same model file format, or whether sampling might explain it. The one-letter game gave us a way to examine a related question: could the engines rank the two answers differently before sampling, even when they received the same input tokens?
+
+[Bevan Ho asked](https://x.com/ho_bevan/status/2134958429550858417) whether the two model distributions might have been quantized separately. We had already compared the stored values for 20B. His question prompted us to publish the [verification code, instructions and results](https://github.com/dueyama/llm-rational-players/blob/main/instrumentation/weights.md). The values matched across formats. That check could not tell us which computations produced the different rankings.
+
+After reading this report, [Jan asked a second question](https://x.com/JanKnochenhauer/status/2135042401626370092): if the model could deliberate, would the engines still disagree on the *same* questions? We went back to the 16 disagreements in the immediate 20B comparison and measured the gap between A and B at the final answer. The engines now agreed on all 16, but disagreed on a question they had previously answered alike. We added [Section 4.6](#final-margins) and [replied with the results](https://x.com/dueyama/status/2135159083351285814).
+
+Meanwhile, [Alex asked](https://x.com/Alex7647276771/status/2135178520913645992) what happened to response times beyond eight concurrent jobs. That took us back to the original speed experiment, this time [up to 128 jobs on one GPU](https://dueyama.github.io/llm-rational-players/benchmark/).
+
+We thank these readers for asking questions while the work was still in progress. The links record how the study developed. The evidence for the answers is in the measurements and code.
+
 <a id="b-first" name="b-first"></a>
 
 ## Appendix A. Sensitivity to the B-first instruction

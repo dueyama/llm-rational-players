@@ -20,8 +20,8 @@ let content=marked.parse(md).replace(/<a id="([a-z0-9-]+)" name="\1"><\/a>\s*(?:
  const im=fs.readFileSync(new URL(f,base))
  return '<figure><a href="'+f+'"><img width="'+im.readUInt32BE(16)+'" height="'+im.readUInt32BE(20)+'" src="'+f+'" alt="'+alt+'"></a><figcaption>'+caption+'</figcaption></figure>'
 })
-assert.equal(ids.size,76)
-assert.equal(titles.length,15)
+assert.equal(ids.size,77)
+assert.equal(titles.length,16)
 assert.equal(content.match(/<figure>/g).length,8)
 assert.equal(content.match(/<table>/g).length,14)
 assert(!content.includes('<a id='))

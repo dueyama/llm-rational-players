@@ -95,6 +95,7 @@ The section links open the [published report](https://dueyama.github.io/llm-rati
 | 9.6 Choosing an endpoint for this task | [#endpoint](https://dueyama.github.io/llm-rational-players/#endpoint) | [Report](paper-en.md#endpoint) |
 | 9.7 Limits and a discriminating follow-up | [#limits](https://dueyama.github.io/llm-rational-players/#limits) | [Report](paper-en.md#limits) |
 | 10. Conclusion | [#conclusion](https://dueyama.github.io/llm-rational-players/#conclusion) | [Report](paper-en.md#conclusion) |
+| Research in Public | [#research-in-public](https://dueyama.github.io/llm-rational-players/#research-in-public) | [Report](paper-en.md#research-in-public) |
 | Appendix A. Sensitivity to the B-first instruction | [#b-first](https://dueyama.github.io/llm-rational-players/#b-first) | [Report](paper-en.md#b-first) |
 | Figure A1. Cooperation with B listed first | [#figure-a1](https://dueyama.github.io/llm-rational-players/#figure-a1) | [Report](paper-en.md#figure-a1) |
 | B-first results | [#table-appendix-a](https://dueyama.github.io/llm-rational-players/#table-appendix-a) | [Report](paper-en.md#table-appendix-a) |
