@@ -1,5 +1,7 @@
 """Offline tests; no model, sockets or external dependencies."""
+import csv
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +32,23 @@ class WorkloadTests(unittest.TestCase):
                 self.assertEqual(run.sampling_interval(profile, w), 0.1 if w < 8 else 0.5)
         self.assertEqual(run.sampling_interval("metal64", 8), 0.5)
         self.assertEqual(run.sampling_interval("wide256", 128), 0.1)
+
+    def test_cross_device_coverage(self):
+        # The shared comparison must start at one job on every machine.
+        base = Path(__file__).parent
+        with (base / "reference.csv").open(encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        for device, profile in (("RTX", "fixed256"), ("RTX", "fixed64"),
+                                ("M1 Max", "fixed64"), ("M4", "fixed64")):
+            with self.subTest(device=device, profile=profile):
+                selected = [r for r in rows if (r["device"], r["profile"]) == (device, profile)]
+                observed = [(int(r["turn"]), int(r["width"]), int(r["count"])) for r in selected]
+                expected = [(t, w, len(ids)) for t, w, ids in run.plan(profile, 1)]
+                self.assertEqual(sorted(observed), expected)
+                for r in selected:
+                    self.assertEqual(float(r["peak_running"]), int(r["width"]))
+                    rate = 60 * int(r["valid"]) / float(r["elapsed_s"])
+                    self.assertAlmostEqual(rate, float(r["pairs_min"]), places=5)
 
     def test_wide(self):
         first, second, together = run.plan("wide256", 1)
