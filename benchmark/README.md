@@ -1,0 +1,109 @@
+# How far can you push a single model?
+
+[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [13 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
+
+Run a short dialogue workload against **one** local gpt-oss-20b server. One pair means two sequential requests: a public sentence, then a JSON reflection on a **fixed** transcript. The second prompt does not depend on the first reply. Parallelism is across pairs, not model copies. This measures delivery of usable answers, not game performance.
+
+## 1. Start small
+
+Clone the repository. The Python client uses only the standard library (Python 3.10+). The tests do not need a model.
+
+```sh
+git clone https://github.com/dueyama/llm-rational-players.git
+cd llm-rational-players/benchmark
+python3 -B test_run.py
+```
+
+If you already have the model in [Ollama](https://docs.ollama.com/faq) with the local service running:
+
+```sh
+ollama list
+python3 run.py --engine ollama --out runs/ollama-one
+```
+
+If missing, `ollama pull gpt-oss:20b` downloads a large model. This is an optional check, **not** the vLLM reference configuration. For the main experiment follow sections 2–3 instead. Do not load the model twice on the same machine.
+
+**Resource precautions.** Use a machine you control or have permission to use. Check existing work, memory pressure, swap and available disk space before loading the model. The example server commands are hardware-specific, not universal safe limits. Start at width 1. Increase in steps only while there is ample headroom. Monitor Activity Monitor → Memory on macOS or `nvidia-smi` and `free -h` on Linux. Stop on rising pressure, swap growth, competing workloads or CPU fallback. The client has no system watchdog. Interrupting it may leave submitted work on the server. Stop only your own server (Ctrl-C in its terminal); verify memory is released. Do not expose these endpoints to the network.
+
+## 2. Prepare one vLLM server
+
+Use two terminals in this directory, the first for the server and the second for the client. Do not run both installations on the same environment. These are the reference versions, not a guarantee that historical wheels are available for every OS. A compatible existing installation is fine; report changes. No API key is needed for local inference.
+
+**Linux / NVIDIA.** The original used Python 3.12, a 96 GB RTX PRO 6000 Blackwell Max-Q, one GPU, and vLLM 0.35.0. See [vLLM installation](https://docs.vllm.ai/en/stable/getting_started/installation/gpu/).
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install 'vllm==0.35.0'
+```
+
+**Apple silicon.** The M4 mini used native arm64 Python 3.13, 32 GB, [vLLM Metal](https://github.com/vllm-project/vllm-metal) 0.35.0 and MLX 0.32.5. These are the wheels used for that run. The core wheel's CPU label does not mean the plugin runs inference on CPU. The plugin can require a specific Torch build; the original setup installed its bundled Torch requirements when present.
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install \
+  'https://github.com/vllm-project/vllm/releases/download/v0.35.0/vllm-0.35.0%2Bcpu-cp38-abi3-macosx_11_0_arm64.whl#sha256=31e7b8ca7809374be4040c48911f433a8e8a1a27909e7f96231585a0388653c7' \
+  'https://github.com/vllm-project/vllm-metal/releases/download/v0.35.0/vllm_metal-0.35.0-cp313-cp313-macosx_15_0_arm64.whl#sha256=3fb6cedfd1f647338b2352a6c0325c2de8851bea9c170e7763d121311674b754' \
+  'mlx==0.32.5'
+pins=.venv/lib/python3.13/site-packages/vllm_metal/requirements-torch.txt
+if test -f "$pins"; then python -m pip install -r "$pins"; fi
+```
+
+**Model, either platform.** Use the pinned [OpenAI snapshot](https://huggingface.co/openai/gpt-oss-20b/tree/6cee5e81ee83917806bbde320786a8fb61efebee) (native MXFP4). The following fetches the ten top-level files in [weights.json](weights.json) and verifies their SHA-256 digests. Allow space for weights, packages and caches. No weights are redistributed here.
+
+```sh
+python fetch_model.py
+```
+
+**Start one server**, not both. For a first smoke test use 1 instead of 64 for `--max-num-seqs`. Restart your own server at the desired limit only after checking capacity. On a smaller GPU the model may not fit the 40% target. This is a memory planning setting, not an enforced quota.
+
+Linux / NVIDIA:
+```sh
+CUDA_VISIBLE_DEVICES=0 python -m vllm.entrypoints.openai.api_server \
+  --host 127.0.0.1 --port 8000 --model ./model --served-model-name gpt-oss-20b \
+  --tensor-parallel-size 1 --max-model-len 4096 --max-num-seqs 64 \
+  --gpu-memory-utilization 0.40 --generation-config vllm --seed 0
+```
+
+Apple silicon:
+```sh
+VLLM_MLX_DEVICE=gpu VLLM_WORKER_MULTIPROC_METHOD=spawn \
+  python -m vllm.entrypoints.openai.api_server \
+  --host 127.0.0.1 --port 8000 --model ./model --served-model-name gpt-oss-20b \
+  --tensor-parallel-size 1 --max-model-len 4096 --max-num-seqs 64 \
+  --kv-cache-memory-bytes 536870912 --max-num-batched-tokens 1024 \
+  --generation-config vllm --seed 0
+```
+
+Wait for startup. Confirm the GPU path in server logs (CUDA, or MLX device GPU and native Metal kernels). Record the actual backend, KV budget and software versions. Leave the server running for **one** profile. Start with a fresh server before a reference run to avoid extra cache history.
+
+## 3. Run the client
+
+In the second terminal, from `benchmark/`, try one pair, then eight. Each command needs a **new** output directory. For custom ports use `--port`. Defaults: vLLM 8000 and Ollama 11434 on 127.0.0.1 only.
+
+```sh
+python3 run.py --out runs/one
+python3 run.py --width 8 --out runs/eight
+```
+
+Pick the matching profile **only after testing available headroom**. The client refuses more than eight without `--allow-wide`. For an intermediate step use e.g. `--width 16 --allow-wide`. The two profiles do not have the same total workload.
+
+|Experiment|Command|Schedule|
+|---|---|---|
+|RTX, original sweep| `python3 run.py --profile sweep64 --allow-wide --out runs/sweep` |64 pairs at each width 8,16,32,64 with IDs 1–64, then 64,32,16,8 with IDs 65–128. Free clients take the next pair.|
+|Mac mini, original bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |One burst each at 8,16,32,64; exactly that many pairs, IDs starting at 1 each time.|
+|Standalone 64| `python3 run.py --width 64 --allow-wide --out runs/b64` |One burst, IDs 1–64. Same inputs, different prior cache history.|
+|RTX, 128 follow-up| `python3 run.py --width 128 --allow-wide --out runs/b128` |One burst, IDs 1–128. **First restart your server with --max-num-seqs 128**. Tested only on the 96 GB RTX, not on a 32 GB Mac.|
+
+For Ollama, `--engine ollama` uses raw generation with thinking disabled, context 4,096, a 30-minute keep-alive and backend sampling defaults except seed and temperature. Client width is **not** server concurrency. If controlling your own Ollama instance, set `OLLAMA_NUM_PARALLEL` before launch and verify slots and GPU use independently. More slots can reserve substantial memory. Do not use Ollama as a substitute for a vLLM reference row.
+
+## 4. Read and share the result
+
+* Each run excludes one warm-up pair (ID 0) and all server startup time. Raw Harmony prompts use a final-channel prefix and a trial ID. Each request uses seed 930100150 + ID, temperature 0.2, stop `<|end|>`, and a 256/512 output cap. vLLM adds top-p 0.9, top-k 40, repetition penalty 1.1 and no automatic special tokens. Outputs and timings are not deterministic.
+* `summary.json` has one row per block. `elapsed_s` is time to finish the whole block. Median and inclusive P95 are measured from worker start, excluding client queue time. Pair timings include invalid pairs. A pair counts toward pairs/min only if both requests stop normally, the sentence is nonempty and the reflection parses as JSON with all six required keys. This checks format, not meaning. Output tokens/s includes all replies. Nonzero exit: inspect partial files. Exit 2 can indicate an invalid pair or a CLI usage error.
+* `pass*.json` contains outputs, prompt hashes, timings and sampled metrics. To combine two passes concatenate pair durations before calculating the median and P95; divide total valid pairs by summed seconds and multiply by 60. Do not average rates. The reference CSV gives individual blocks, not pooled quantiles.
+* `peak_running` is sampled from the local vLLM server every ~0.1 s (~0.5 s for metal64). Use a dedicated single-model instance. A lower sample may mean a missed peak or queuing; null means unavailable, **not zero**. KV fraction is of the server's cache pool, not device RAM. No concurrency inference is made from Ollama client counts.
+* For comparisons, share the summary, command, chip, memory, OS, engine/plugin versions, model revision, server limits, GPU verification and any memory warnings. Review files before sharing. Do not include hostnames, private paths or credentials. The scripts never publish results.
+
+[Back to the report](../README.md) · [MIT license](../LICENSE)

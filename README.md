@@ -14,6 +14,10 @@ The experiment separates the score assigned to a token, the action it denotes an
 
 ![Cooperation against payoff, by local model and protocol](local/figures/04-factorial.png)
 
+## Run the dialogue speed benchmark
+
+How long do 128 pairs take on one GPU? [Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [Mac and NVIDIA setup, code and tests](benchmark/README.md) · [Timing data](benchmark/reference.csv). This companion experiment measures serving speed, separately from the game study below.
+
 ## Reproduce the comparisons
 
 Use Node.js 22 or later, from this directory. The checks use built-in modules only. No API key, GPU or model download is required.

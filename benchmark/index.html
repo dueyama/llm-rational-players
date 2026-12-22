@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>128 pairs on one GPU · Dialogue benchmark</title>
+<link rel="stylesheet" href="../scripts/report.css">
+<style>
+main>h2{margin-top:2.3em}header a{letter-spacing:0}figure img{height:auto;max-width:100%}
+.compare{max-width:790px;margin:1.8em auto;font:600 16px system-ui,sans-serif}
+.bar{height:36px;background:#096866;border-radius:0 5px 5px 0;margin:.4em 0 1.4em}
+.slow{background:#944319}.compare strong{float:right}details{max-width:790px;margin:auto}
+@media(max-width:540px){main{padding:22px 16px}.compare{font-size:14px}header{font-size:12px}}
+</style></head>
+<body><header><a href="../">← Research report</a><a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark">Code &amp; instructions ↗</a></header>
+<main>
+<h1>128 pairs on one GPU</h1>
+<p>How long does one person wait, and when is everybody done?</p>
+<p>Daishin Ueyama · 22 December 2026 · <a href="#mac">Mac mini</a> · <a href="#method">Method</a> · <a href="#run">Try it</a></p>
+<p>In my agent simulation, I often need all the answers before I can advance the clock. That makes the last answer as important as the first. I tried sending the same 128 pairs of prompts to a single warm instance of gpt-oss-20b in two different ways.</p>
+<h2 id="128">One burst or two?</h2>
+<p>On an NVIDIA RTX PRO 6000 Blackwell Max-Q with vLLM, sending all 128 pairs together saved 1.06 seconds overall. The median pair, however, took 0.59 seconds longer.</p>
+<div class="compare" role="group" aria-label="Total elapsed time, bars start at zero">
+64 pairs twice <strong>3.92 s</strong><div class="bar slow"></div>
+128 pairs at once <strong>2.86 s</strong><div class="bar" style="width:72.94%"></div>
+</div>
+<div tabindex="0" class="wide"><table><thead><tr><th>Schedule</th><th>Median / pair</th><th>P95</th><th>Valid pairs</th><th>Pairs/min</th><th>Output tokens</th></tr></thead>
+<tbody><tr><td>64 twice</td><td>1.73 s</td><td>1.90 s</td><td>128/128</td><td>1,957</td><td>19,820</td></tr>
+<tr><td>128 once</td><td>2.32 s</td><td>2.55 s</td><td>128/128</td><td>2,683</td><td>19,712</td></tr></tbody></table></div>
+<p>The server reported 128 running requests at peak, not just 128 submissions. Throughput increased 37%. The two schedules used different server starts and cache histories. The 128-wide test was a single burst, not a sustained load test.</p>
+<h2 id="sweep">When did latency start to rise?</h2>
+<p>It was already rising at 16. In the initial sweep I kept the work fixed at 64 pairs per block and varied the number allowed to run together. As each pair finished, a new one took its place until all 64 were done.</p>
+<figure><a href="scaling.png"><img src="scaling.png" width="1100" height="570" alt="From 8 to 64 concurrent pairs, median latency rose from 1.15 to 1.73 seconds while elapsed time fell from 9.13 to 1.96 seconds."></a>
+<figcaption>Each step doubles concurrency. Dots show measured medians; the dashed line fits only the first four widths. The bars show mean wall time per 64 pairs. Open the figure to enlarge.</figcaption></figure>
+<div tabindex="0" class="wide"><table><thead><tr><th>Width</th><th>Median</th><th>P95</th><th>64 pairs</th><th>Pairs/min</th><th>Output tokens/s</th><th>Peak KV use</th></tr></thead><tbody>
+<tr><td>8</td><td>1.15 s</td><td>1.35 s</td><td>9.13 s</td><td>421</td><td>1,079</td><td>0.42%</td></tr>
+<tr><td>16</td><td>1.35 s</td><td>1.56 s</td><td>5.63 s</td><td>682</td><td>1,766</td><td>0.73%</td></tr>
+<tr><td>32</td><td>1.48 s</td><td>1.83 s</td><td>3.40 s</td><td>1,130</td><td>2,901</td><td>1.32%</td></tr>
+<tr><td>64</td><td>1.73 s</td><td>1.90 s</td><td>1.96 s</td><td>1,957</td><td>5,051</td><td>2.12%</td></tr>
+</tbody></table></div>
+<p>Over these four widths, the median increased by about 0.19 seconds per doubling. Extending that line gives 1.89 seconds at 128. We measured 2.32. This is a reason to test more widths, not evidence of an exact point of saturation.</p>
+<p>From the original sweep to the 128-wide run, peak observed GPU memory changed from 39,277 to 39,531 MiB. The model was shared and the server had already reserved a cache pool. Peak use <em>within</em> that pool rose from 2.12% at 64 to 4.36% at 128. Long, unrelated conversations could use much more.</p>
+<h2 id="mac">Can a Mac mini run 64 at once?</h2>
+<p>Yes. The 32 GB M4 mini also reached 64 running requests. Its 64 pairs finished in <strong>82.96 seconds</strong>. The first matching RTX burst took <strong>1.97 seconds</strong>. That is a 42.1× elapsed-time ratio for these configurations, not for one chat.</p>
+<div tabindex="0" class="wide"><table><thead><tr><th>M4 burst size</th><th>Time for burst</th><th>Median / pair</th><th>Pairs/min</th><th>Peak running</th></tr></thead>
+<tbody><tr><td>8</td><td>28.74 s</td><td>27.54 s</td><td>16.7</td><td>8</td></tr>
+<tr><td>16</td><td>42.27 s</td><td>37.33 s</td><td>22.7</td><td>16</td></tr>
+<tr><td>32</td><td>56.58 s</td><td>51.67 s</td><td>33.9</td><td>32</td></tr>
+<tr><td>64</td><td>82.96 s</td><td>75.40 s</td><td>46.3</td><td>64</td></tr></tbody></table></div>
+<p>Unlike the RTX sweep, the mini ran just one burst at each width. Only the 64-wide block matches the RTX in both inputs and submission pattern. The mini generated 9,476 tokens, the RTX 9,831. CUDA and MLX/Metal, cache sizes and batching limits differ, so this comparison cannot isolate hardware or software. A 32 GB M1 Max Studio run was stopped at a memory-pressure warning before the first timed block completed. There is no 128-wide Mac result here.</p>
+<h2 id="method">What was timed?</h2>
+<p>One pair is a sentence spoken to a partner, followed by a structured reflection on a fixed transcript. We checked for two normal stops, a nonempty sentence and a JSON object with six required keys. Timing begins when a client worker takes a pair, not when it enters the client queue. Block time includes the last completion. Rates pool valid pairs over total measured seconds. The 512 sweep pairs, 128 follow-up pairs and 120 mini pairs all passed.</p>
+<p>The RTX sweep used IDs 1–64 in ascending order of width, then 65–128 in descending order. The follow-up used IDs 1–128 together. The mini used IDs 1 through the burst size. Input hashes matched for shared IDs. Each server received one untimed warm-up pair. Repeated prefixes favor cache reuse. The 128-wide server took 98 seconds to start; the reported 2.86 seconds excludes that time.</p>
+<p>All runs used native MXFP4 gpt-oss-20b with a 4,096-token context and vLLM 0.35.0. The RTX used a 40% GPU memory target. The mini used vLLM Metal 0.35.0, MLX 0.32.5, a 512 MiB KV pool and a 1,024-token batching limit. See the <a href="reference.csv">per-block CSV</a> and <a href="https://github.com/dueyama/llm-rational-players/blob/main/benchmark/workload.py">fixed prompts</a>.</p>
+<h2 id="run">What about a newer Mac Studio?</h2>
+<p>I don’t own one. If you do, how long does the same model take to finish 64 pairs? Please start small and stop if memory pressure rises. The <a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark#readme">step-by-step guide</a> includes a one-pair test and a checklist for reporting results.</p>
+<footer><a href="../">Research report</a> · <a href="https://github.com/dueyama/llm-rational-players/tree/main/benchmark">Code on GitHub</a> · <a href="https://x.com/dueyama/status/2133568240253333860">Original benchmark on X</a> · <a href="../LICENSE">MIT license</a></footer>
+</main></body></html>

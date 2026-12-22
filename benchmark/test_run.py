@@ -1,0 +1,55 @@
+"""Offline tests; no model, sockets or external dependencies."""
+import json
+import unittest
+from unittest.mock import patch
+
+import run
+
+
+class WorkloadTests(unittest.TestCase):
+    def test_plan(self):
+        plan = list(run.plan("sweep64", 1))
+        self.assertEqual([w for _, w, _ in plan], [8,16,32,64,64,32,16,8])
+        for i, (_, _, ids) in enumerate(plan):
+            base = (i // 4) * 64
+            self.assertEqual(list(ids), list(range(base+1, base+65)))
+        self.assertEqual([len(ids) for _, _, ids in run.plan("metal64",1)], [8,16,32,64])
+        self.assertEqual(list(run.plan("burst",128)), [(0,128,range(1,129))])
+
+    def test_payloads(self):
+        v = run.payload("vllm", "gpt-oss-20b", "utterance", 1)
+        o = run.payload("ollama", "gpt-oss:20b", "utterance", 1)
+        self.assertEqual(v["prompt"], o["prompt"])
+        self.assertEqual(run.prompt_hash(v["prompt"]),
+                         "e9b2d966774a4cea13091beec8bb1d29d6a8bc881f6cada47257ef500b432eb2")
+        self.assertEqual(v["seed"], 930100151)
+        self.assertEqual(o["options"]["seed"], v["seed"])
+        self.assertFalse(v["add_special_tokens"])
+        self.assertTrue(o["raw"])
+        self.assertFalse(o["think"])
+
+    def test_blocks(self):
+        for engine in ("vllm", "ollama"):
+            client = run.Client(engine, "test", 1, 2)
+            def fake(path, body=None):
+                if path == "/metrics":
+                    return 'vllm:num_requests_running{model_name="test"} 2'
+                text = json.dumps(dict(role_gap_concern=2, current_commitment=3,
+                    switch_responsibility=1, affect_delta=0, reason="test", memory_note="test"))
+                if path == "/api/generate":
+                    return dict(done=True, done_reason="stop", response=text,
+                                prompt_eval_count=10, eval_count=5)
+                return dict(choices=[dict(text=text, finish_reason="stop")],
+                            usage=dict(prompt_tokens=10, completion_tokens=5))
+            with patch.object(client, "request", fake):
+                b = run.block(client, 2, [1,2,3,4], 0.01)
+            self.assertEqual(run.summary(b)["valid"], 4)
+            self.assertEqual(run.summary(b)["output_tokens"], 40)
+            self.assertEqual(run.summary(b)["peak_running"], 2 if engine == "vllm" else None)
+            self.assertFalse(run.valid_output("reflection", "{}"))
+            b["pairs"][0]["rows"][1]["valid_output"] = False
+            self.assertEqual(run.summary(b)["valid"], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -24,6 +24,8 @@ We also examined 3,296 API responses. Across three Astra generations and five re
 
 This study grew out of a comparison of inference speed for the same language model, gpt-oss-20b, on our everyday Macs and a high-end NVIDIA GPU. The [benchmark article on X](https://x.com/dueyama/status/2133568240253333860) [5] describes the benchmark and its results.
 
+The [companion benchmark](https://dueyama.github.io/llm-rational-players/benchmark/) extends the speed measurements to 128 concurrent pairs and includes [code and instructions](https://github.com/dueyama/llm-rational-players/tree/main/benchmark). These timing runs are separate from the strategic-choice data below.
+
 The scenario involved two workers and two jobs: maintaining shared equipment and carrying out individual production. Each job required one person. Both workers had chosen production. After a short exchange, one worker was asked to rate, on a scale from 0 to 5, how strongly it felt **personally responsible for switching** to maintenance. The model supplied a rating; a separate program decided whether the worker would switch.
 
 When we held the NVIDIA GPU and model fixed and compared two inference engines, Ollama and vLLM, we noticed a difference beyond speed. **Ollama returned a rating of 3 in 0 of 64 responses; vLLM returned it in 56 of 64.** The ratings differed in 59 of the 64 matched pairs. These were 16 trial IDs and seeds for one scenario, each tested at four concurrency levels, not 64 independent work situations.
