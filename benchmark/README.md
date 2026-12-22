@@ -1,6 +1,6 @@
 # How far can you push a single model?
 
-[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [35 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
+[Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [39 timed blocks (CSV)](reference.csv) · [Original prompts](workload.py) · [Client](run.py)
 
 Run a short dialogue workload against **one** local gpt-oss-20b server. One pair means two sequential requests: a public sentence, then a JSON reflection on a **fixed** transcript. The second prompt does not depend on the first reply. Parallelism is across pairs, not model copies. This measures delivery of usable answers, not game performance.
 
@@ -92,7 +92,7 @@ Pick the matching profile **only after testing available headroom**. The client 
 |Experiment|Command|Schedule|
 |---|---|---|
 |RTX, original sweep| `python3 run.py --profile sweep64 --allow-wide --out runs/sweep` |64 pairs at each width 8,16,32,64 with IDs 1–64, then 64,32,16,8 with IDs 65–128. Free clients take the next pair.|
-|Mac mini, original bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |One burst each at 8,16,32,64; exactly that many pairs, IDs starting at 1 each time.|
+|RTX vLLM and Mac mini, matched bursts| `python3 run.py --profile metal64 --allow-wide --out runs/metal` |Use this same command on each machine. Submit 8, 16, 32, then 64 pairs in separate bursts, IDs 1–N each time. No refills. The profile name selects the schedule, not the device.|
 |Standalone 64| `python3 run.py --width 64 --allow-wide --out runs/b64` |One burst, IDs 1–64. Same inputs, different prior cache history.|
 |RTX, 128 follow-up| `python3 run.py --width 128 --allow-wide --out runs/b128` |One burst, IDs 1–128. **First restart your server with --max-num-seqs 128**. Tested only on the 96 GB RTX, not on a 32 GB Mac.|
 |MacBook Pro, initial Metal test| `python3 run.py --profile book16 --allow-wide --out runs/book-metal` |One warm-up and one burst each at 1, 2, 4, 8 and 16, restarting IDs at 1. Only the first point was measured at 512 MiB; see below.|
@@ -100,6 +100,8 @@ Pick the matching profile **only after testing available headroom**. The client 
 |MacBook Pro, 192 MiB, 16 slots| `python3 run.py --profile book16-kv192 --allow-wide --out runs/book-sixteen` |One burst each at 1, 2, 4, 8 and 16. This is the plotted run.|
 |RTX, 256 follow-up| `python3 run.py --profile wide256 --allow-wide --out runs/wide` |Fresh vLLM server with `--max-num-seqs 256`. Run IDs 1–128, then 129–256, then 1–256 together, in this order. No restart between blocks.|
 |RTX, Ollama bursts| `python3 run.py --engine ollama --port 11523 --threads 8 --profile metal64 --allow-wide --out runs/ollama-bursts` |Same ascending burst schedule as on the mini. The name metal64 selects the schedule, not a device.|
+
+For the [cross-device plot](https://dueyama.github.io/llm-rational-players/benchmark/#rtx-macs), select turn 0, vLLM or vLLM Metal only. Use `metal64` for both RTX and M4, `book16-kv192` for the laptop, and `wide256` for the two larger RTX points. The original `sweep64` asks a different question: how fast can a fixed 64 jobs be completed at different concurrency limits?
 
 **2021 MacBook Pro, M1 Max (32-core GPU, 32 GB).** For the five `M1 Max, ollama, burst` rows use Ollama 0.32.6 and the same model as the RTX. At each step start a fresh private server with a slot count equal to the client width. Here is the one-pair example, in separate terminals:
 

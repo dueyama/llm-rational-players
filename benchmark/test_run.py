@@ -16,7 +16,8 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(list(run.plan("book8-kv192", 1)), [(0, w, range(1, w + 1)) for w in (1, 2, 4, 8)])
         self.assertEqual(list(run.plan("book16-kv192", 1)), list(run.plan("book16", 1)))
         self.assertEqual(list(run.plan("book16", 1)), [(0, w, range(1, w + 1)) for w in (1, 2, 4, 8, 16)])
-        self.assertEqual([len(ids) for _, _, ids in run.plan("metal64",1)], [8,16,32,64])
+        self.assertEqual(list(run.plan("metal64", 1)),
+                         [(0, w, range(1, w + 1)) for w in (8, 16, 32, 64)])
         self.assertEqual(list(run.plan("burst",128)), [(0,128,range(1,129))])
 
     def test_wide(self):
