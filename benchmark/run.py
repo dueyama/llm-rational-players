@@ -21,8 +21,9 @@ def plan(profile, width):
         yield 0, 128, range(1, 129)
         yield 1, 128, range(129, 257)
         yield 0, 256, range(1, 257)
-    elif profile == "metal64":
-        for w in (8, 16, 32, 64):
+    elif profile in ("metal64", "book16"):
+        widths = (1, 2, 4, 8, 16) if profile == "book16" else (8, 16, 32, 64)
+        for w in widths:
             yield 0, w, range(1, w + 1)
     else:
         yield 0, width, range(1, width + 1)
@@ -161,7 +162,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=360)
     parser.add_argument("--threads", type=int, help="Ollama num_thread, not client width")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--profile", choices=["sweep64", "metal64", "wide256"], default="burst")
+    mode.add_argument("--profile", choices=["sweep64", "metal64", "book16", "wide256"], default="burst")
     mode.add_argument("--width", type=int, choices=[1, 2, 4, 8, 16, 32, 64, 128, 256], default=1)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--allow-wide", action="store_true", help="required above 8 clients")
@@ -182,7 +183,7 @@ def main():
     def save(name, row):
         (args.out / name).write_text(json.dumps(row, indent=2)+"\n", encoding="utf-8")
 
-    interval = 0.5 if args.profile == "metal64" else 0.1
+    interval = 0.5 if args.profile in ("metal64", "book16") else 0.1
     save("settings.json", dict(engine=args.engine, model=model, profile=args.profile,
                                widths=[w for _,w,_ in steps], timeout=args.timeout,
                                threads=args.threads, metrics_interval_s=interval))
