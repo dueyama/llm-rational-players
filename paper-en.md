@@ -2,7 +2,7 @@
 
 *The Effects of Inference Engines, Action Presentation, and Reasoning Effort on Strategic Choice*
 
-Research report · 21 December 2026 · Updated 22 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
+Research report · 21 December 2026 · Updated 23 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
 
 <a id="abstract" name="abstract"></a>
 
@@ -401,6 +401,45 @@ Of 116 questions per model, both engines returned valid letters on every pass un
 
 **One new disagreement appeared at 20B.** On the 111 comparable questions, the engines disagreed on 16 before deliberation and one afterwards. At *s* = 4.50 with A denoting cooperation in the lower row, both initially chose B. After deliberation, Ollama still chose B (median A minus B: −14.105), while vLLM chose A (+12.000), the benchmark action. Each answer repeated on all five passes. At 120B, disagreements went from zero to one in 116; the sole difference was at *s* = 3, where either action is optimal against D.
 
+<a id="trace-split" name="trace-split"></a>
+
+### 4.7 Did the two engines part ways early and stay apart?
+
+**The text diverged at token 2. The answer was not pinned down by those two tokens.** In the one new 20B disagreement from [Section 4.6](#final-margins), both engines had answered B immediately. When allowed to generate intermediate text, Ollama began “We have” and eventually answered B. vLLM began “We need” and answered A. We selected this case because the answers differed, then tested whether giving both engines the same opening would bring them back together.
+
+We replayed the 134 input tokens at temperature zero with seed 1310594 and no prefix reuse between requests. The free generations matched the original 20B token sequences. After “We”, the score for “ have” minus that for “ need” was +0.002079 in Ollama and −0.375 in vLLM (token IDs 679 and 1309; score convention as in Section 4.6). The engines produced 451 and 398 intermediate tokens, respectively. The opening scores compare two words, not the final choices A and B.
+
+**A concrete error came later.** When the other player chooses B, the lower row A pays 4.50 and the upper row B pays 3. Ollama’s text assigned those two payoffs to the wrong rows. Under the equal probabilities considered in the text, that gave A an average of 6.00 and B an average of 7.25. vLLM kept the entries in their correct rows and obtained 6.75 for A and 6.50 for B. The prompt did not specify equal probabilities.
+
+<a id="table-3c" name="table-3c"></a>
+
+| Text supplied to both engines | Ollama: choice (A − B) | vLLM: choice (A − B) |
+|:--|--:|--:|
+| None: free generation | B (−14.105) | A (+12.000) |
+| We | A (+13.500) | A (+13.750) |
+| We have | B (−14.884) | A (+13.125) |
+| We need | A (+13.428) | A (+13.250) |
+| Ollama’s full intermediate text | B (−14.172) | B (−13.750) |
+| vLLM’s full intermediate text | A (+11.948) | A (+12.250) |
+
+*Table 3c. One 20B question at s = 4.50, A in the lower row [L11]. Each row uses the same input IDs in both engines. Parentheses give the signed score difference at the final answer. Full replays include the final-channel header but omit the answer token.*
+
+Starting both engines with “We have” still gave opposite answers. Supplying the same complete text brought them into agreement, and changing whose text they received changed both answers. This weighs against an explanation confined to the last A/B readout. It does not establish when the choice became irreversible. The texts themselves already state a conclusion. Moreover, feeding “We” back as input changed Ollama’s answer, even though it had generated “We” on its own. Replaying a prefix does not guarantee the same numerical state as generating it step by step.
+
+**How common was an early split?** We compared the generated token IDs on the original 29 payoffs × four layouts, counting each item once, with the objective and “A or B” fixed. Among items answered by both engines, the intermediate sequences differed in all 111 at 20B and all 116 at 120B. The median first differing position was token 20 and token 4, respectively. Yet the final choices agreed on **110/111** and **115/116**. In fact, on the very same 4.50 question, 120B also began “We have” versus “We need” but both chose A. These positions describe the observed sequences, not a stable property of the engines: only 2 of the 116 vLLM 120B sequences exactly reproduced the first historical pass, although all 116 final choices matched it.
+
+<a id="opponent-swap" name="opponent-swap"></a>
+
+### 4.8 Did the model use the other player’s payoffs?
+
+The 4.50 case exposes a limitation of the original game. A player who anticipates the opponent’s dominant action and a player who simply maximizes their own worst possible payoff choose the same row across the original grid. At 4.50, assuming equal probabilities also gives that answer. We therefore changed only the **other player’s** scores, exchanging them between columns within each row. The opponent now strictly prefers C instead of D. Our own payoffs are unchanged. At 3.50, 4.50 and 6.00, the predicted best response switches from C to D, whereas the safest row remains C.
+
+We compared the original and modified tables in four layouts per payoff, first with the existing prompt and then adding only “The other player is rational and maximizes their own expected score.” We retained the statement that the choice probabilities are unknown. Each condition used one generation per item and engine. The four layouts are presentations, not independent trials.
+
+**At 120B, each engine switched from C to D in 1 of 12 pairs without the sentence and 11 of 12 with it.** With the sentence, both engines chose D on all 12 modified tables; each had already chosen D once on the originals. At 2.00, where no switch was predicted, each chose D on both tables in all four layouts. Greater sensitivity to the opponent’s incentives did not improve every measure. On the original grid excluding ties, benchmark agreement fell from 112/112 on each engine to 108/112 in Ollama and 109/112 in vLLM.
+
+**At 20B, completion became the limiting factor.** With the added sentence, each engine completed both tables in only one of the 12 diagnostic pairs. Across 132 prompts per engine (116 original and 16 modified), 190 of 264 responses reached the 3,840-token limit without a final answer. Each of those responses repeated at least one sentence ten or more times [L11]. We treated these as missing decisions, not as defections or errors. This follow-up measures responses to a particular change in wording and incentives; it does not establish which strategy a model used internally.
+
 <a id="comparison" name="comparison"></a>
 
 ## 5. Comparing the same decisions across protocols
@@ -676,7 +715,7 @@ An explicit objective was neither sufficient for high agreement under immediate 
 
 The contrast also concerns sensitivity to wording. Reversing the letters changed fewer decisions with intermediate generation in every model–engine combination, both with and without the objective (Figure 2b). This result is distinct from agreement with the theoretical prediction. Always choosing the upper row would be insensitive to this wording change, yet it would fail to track the payoff. Here we observed both greater stability under the wording change and closer agreement with the predicted switch.
 
-A wider final gap makes it harder for a small rounding change at the output to reverse the choice. It does not guarantee that the choice is correct. At 4.50 the two engines favored opposite letters by large margins (Section 4.6). The intermediate text was not held fixed across engines. We therefore cannot locate the first divergence or attribute the disappearance of the original 16 disagreements to rounding alone.
+A wider final gap makes it harder for a small rounding change at the output to reverse the choice. It does not guarantee that the choice is correct. At 4.50 the two engines favored opposite letters by large margins (Section 4.6). The [replay experiment](#trace-split) locates the first difference in the generated text, not the first numerical difference inside the model. Neither that case nor the disappearance of the original 16 disagreements can be attributed to rounding alone on this evidence. The [opponent-payoff intervention](#opponent-swap) also shows why matching the benchmark on the original grid is not sufficient evidence that a model anticipated the other player’s move.
 
 The wording comparison concerns one change to one English instruction. The protocols change both the channel marker and the opportunity to use generated text. We added the missing immediate conditions later, rather than interleaving all conditions at random. The final letter alone identifies neither a particular deduction nor a motive. Terra at none matched on 62 of 64 non-tied presentations. An API setting of none is not equivalent to forcing the first generated token to be the answer.
 
@@ -743,6 +782,8 @@ The [first article on X](https://x.com/dueyama/status/2133568240253333860) was a
 [Bevan Ho asked](https://x.com/ho_bevan/status/2134958429550858417) whether the two model distributions might have been quantized separately. We had already compared the stored values for 20B. His question prompted us to publish the [verification code, instructions and results](https://github.com/dueyama/llm-rational-players/blob/main/instrumentation/weights.md). The values matched across formats. That check could not tell us which computations produced the different rankings.
 
 After reading this report, [Jan asked a second question](https://x.com/JanKnochenhauer/status/2135042401626370092): if the model could deliberate, would the engines still disagree on the *same* questions? We went back to the 16 disagreements in the immediate 20B comparison and measured the gap between A and B at the final answer. The engines now agreed on all 16, but disagreed on a question they had previously answered alike. We added [Section 4.6](#final-margins) and [replied with the results](https://x.com/dueyama/status/2135159083351285814).
+
+[Jan then asked](https://x.com/JanKnochenhauer/status/2135350618403598585) whether the engines had diverged early and settled on opposite answers. We replayed that one question with shared openings and then with each engine’s complete intermediate text. [Section 4.7](#trace-split) reports what changed. Reading the calculations prompted a separate question: [would changing only the other player’s payoffs change the decision?](#opponent-swap)
 
 Meanwhile, [Alex asked](https://x.com/Alex7647276771/status/2135178520913645992) what happened to response times beyond eight concurrent jobs. That took us back to the original speed experiment, this time [up to 256 jobs on one GPU](https://dueyama.github.io/llm-rational-players/benchmark/).
 
@@ -829,6 +870,7 @@ The files below are frozen extracts from December 2026. Run `node local/verify.m
 - L8. [Additional immediate answers, BA](local/data/immediate-ba-fill.csv). The `mode` column distinguishes responses with (`instant`) and without (`instant_no_goal`) the objective. Combine L5, L7 and L8 to compare the two word orders.
 - L9. [Cooperation and paired flips by payoff](local/data/order-overlay.csv). Figure 2b uses one row per model, engine, protocol, objective and payoff. Rates are fractions; `delta_pp` is BA minus AB in percentage points. `stable` counts eligible pairs and `C_to_D` and `D_to_C` give the two directions from AB to BA.
 - L10. [Immediate](records/immediate.csv) and [deliberative](records/deliberative.csv) request records. Run `python3 local/game_reason_margin.py .` from the repository root to reproduce Section 4.6 and Table 3b. Supply a new output directory as a second argument for question-level and summary CSVs. Use `goal`, `AB`, `common` and `all` for the table; `initial_split` selects the original disagreements.
+- L11. [Prefix replays](local/data/trace-replay.csv) and [paired observations](local/data/trace-pairs.csv) for Sections 4.7–4.8. Run `node local/trace-check.mjs` to [check the counts](local/trace-check.mjs). In the replay file, an engine name in the prefix column denotes its full intermediate text plus the final-channel header. In the paired file, `rational=1` adds the opponent sentence; `reverse` swaps only the opponent’s payoffs. The layout specifies the cooperative letter and row. The first differing token is numbered from one. Blank choices are missing; repetition counts are supplied only for the added-sentence condition. We counted exact matches of trimmed strings longer than 38 characters ending in .?! after splitting on newlines or spaces following those marks. These numerical extracts do not include the generated texts.
 - [Local verification script](local/verify.mjs)
 
 <a id="api-data" name="api-data"></a>

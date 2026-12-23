@@ -1,0 +1,13 @@
+engine,prefix,added_tokens,choice,final_A_minus_B,free_have_minus_need
+ollama,none,0,B,-14.105234503347674,0.002079010009765625
+ollama,We,1,A,13.500396964969696,
+ollama,We have,2,B,-14.884027600142872,
+ollama,We need,2,A,13.427819727548922,
+ollama,ollama,457,B,-14.171937584429543,
+ollama,vllm,404,A,11.947740899966448,
+vllm,none,0,A,12,-0.375
+vllm,We,1,A,13.75,
+vllm,We need,2,A,13.25,
+vllm,We have,2,A,13.125,
+vllm,vllm,404,A,12.25,
+vllm,ollama,457,B,-13.75,
