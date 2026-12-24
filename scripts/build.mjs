@@ -10,7 +10,7 @@ const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>',
 const reports=[
   {dir:'',label:'Strategic choice',guide:'records/README.md',counts:[80,16,8,15]},
   {dir:'reproducibility/',label:'vLLM reproducibility',guide:repo+'/tree/main/reproducibility',
-   counts:[35,11,7,13]}
+   counts:[36,11,7,14]}
 ]
 
 function render({dir,label,guide,counts}){

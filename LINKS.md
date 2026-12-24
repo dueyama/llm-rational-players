@@ -143,6 +143,7 @@ The section links open the [published report](https://dueyama.github.io/llm-rati
 | Table 4. Time and throughput | [#table-4](https://dueyama.github.io/llm-rational-players/reproducibility/#table-4) | [Report](reproducibility/paper-en.md#table-4) |
 | 7.4 Time to last response | [#time-to-last](https://dueyama.github.io/llm-rational-players/reproducibility/#time-to-last) | [Report](reproducibility/paper-en.md#time-to-last) |
 | Figure 7. Fixed versus natural lengths | [#figure-7](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-7) | [Report](reproducibility/paper-en.md#figure-7) |
+| Table 4b. Time to the last reply by prompt | [#table-4b](https://dueyama.github.io/llm-rational-players/reproducibility/#table-4b) | [Report](reproducibility/paper-en.md#table-4b) |
 | 7.5 Immediate answers | [#immediate-bi](https://dueyama.github.io/llm-rational-players/reproducibility/#immediate-bi) | [Report](reproducibility/paper-en.md#immediate-bi) |
 | Table 5. Immediate decisions | [#table-5](https://dueyama.github.io/llm-rational-players/reproducibility/#table-5) | [Report](reproducibility/paper-en.md#table-5) |
 | 8. Discussion | [#discussion](https://dueyama.github.io/llm-rational-players/reproducibility/#discussion) | [Report](reproducibility/paper-en.md#discussion) |

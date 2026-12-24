@@ -111,12 +111,19 @@ def restart(eight):
 
 def split():
     f,t=canvas(4,'All eight traces were distinct by token 59',
-        'Each branch marks the first token that differed. The shortest trace ran to 279 tokens.',
-        'One 8-way batch, payoff 4.50. All 28 pairwise splits repeated in all four runs. Branches show prefixes, not meaning.')
+        'Numbers mark the first differing token. Branch lengths are not to scale.',
+        'Payoff 4.50, eight requests. All 28 pairs split at the same positions in all four runs. Slots 2 and 6 split at token 29.')
     matrix={}
     for r in verify.rows('splits'):
         i,j=int(r['slot_a']),int(r['slot_b'])
-        matrix[i,j]=matrix[j,i]=int(r['first_difference'])
+        v=int(r['first_difference'])
+        assert matrix.get((i,j),v)==v
+        matrix[i,j]=matrix[j,i]=v
+    # Space the split levels evenly so adjacent tokens 28 and 29 remain legible.
+    # Only the drawing uses ranks; grouping and labels use the observed token positions.
+    assert len(matrix)==56 and matrix[2,6]==29
+    ranks=sorted(set(matrix.values()))
+    xpos={v:3+52*i/(len(ranks)-1) for i,v in enumerate(ranks)}
     a=f.add_axes([.127,.164,.774,.495])
     a.set_xlim(-1,67)
     a.set_ylim(7.6,-.64)
@@ -125,7 +132,7 @@ def split():
     def branch(nodes):
         if len(nodes)==1:
             yy=next(y)
-            a.text(62.3,yy,'Slot '+str(nodes[0]),va='center',fontsize=13,color=ink,weight='bold')
+            a.text(62.3,yy,'Slot '+str(nodes[0]),va='center',fontsize=16,color=ink,weight='bold')
             return 61.5,yy
         s=min(matrix[i,j] for i in nodes for j in nodes if i!=j)
         parts=[]
@@ -138,17 +145,18 @@ def split():
                 parts.append([i])
         kids=[branch(p) for p in parts]
         yy=(kids[0][1]+kids[-1][1])/2
-        a.plot([s,s],[kids[0][1],kids[-1][1]],lw=2.4,c=teal)
+        xx=xpos[s]
+        a.plot([xx,xx],[kids[0][1],kids[-1][1]],lw=2.6,c=teal)
         for x,k in kids:
-            a.plot([s,x],[k,k],lw=2.4,c=teal)
-        a.text(s,yy,str(s),va='center',ha='center',fontsize=13,color=rust,weight='bold',
-               bbox={'boxstyle':'round,pad=0.14','fc':bg,'ec':'none'})
-        return s,yy
+            a.plot([xx,x],[k,k],lw=2.6,c=teal)
+        a.text(xx,yy,str(s),va='center',ha='center',fontsize=17,color=rust,weight='bold',
+               bbox={'boxstyle':'round,pad=0.10','fc':bg,'ec':'none'})
+        return xx,yy
     x,y0=branch(list(range(1,9)))
-    assert x==2
+    assert x==xpos[2]
     a.plot([0,x],[y0,y0],c=ink,lw=2)
     a.text(-.4,y0,'Start',va='center',ha='right',weight='bold',color=mid)
-    t(.126,.703,'First different token  →',13,rust,True)
+    t(.126,.703,'Order of splits  →',14,rust,True)
     save(f,'04-branches')
 
 

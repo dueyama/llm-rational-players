@@ -351,7 +351,7 @@ figcaption{line-height:1.55}footer{margin:3em auto 0;padding:1em 0;border-top:1p
 <p>Consider the 4.50 game again. We gave the server eight exact copies of the same 134-token input, with seed 1310594. None of the requests was told its slot. Every copy returned A.</p>
 <span class="target" id="figure-3"><a class="copy" href="#figure-3" aria-label="Copy link to figure-3" title="Copy link">#</a></span><figure><a href="figures/03-restart.png"><img width="1904" height="1071" src="figures/03-restart.png" alt="In slots one to eight the intermediate lengths were 426, 1359, 432, 791, 290, 279, 458 and 323 before and after restart. Each entire sequence matched its own slot."></a><figcaption>Figure 3. Bars show intermediate token counts, not proof of identity. The identity test compared complete token IDs across all four rounds. Each panel displays one round because the second was identical.</figcaption></figure>
 <p>Slot 2 generated 1,359 intermediate tokens and slot 6 generated 279, a factor of 4.87. The two sequences first differed at token 29. These were not simply the same explanation with different endings.</p>
-<span class="target" id="figure-4"><a class="copy" href="#figure-4" aria-label="Copy link to figure-4" title="Copy link">#</a></span><figure><a href="figures/04-branches.png"><img width="1904" height="1071" src="figures/04-branches.png" alt="Prefix tree: slots 1, 4 and 7 separate from slots 2, 3, 5, 6 and 8 at the second token. The last identical pair, slots 6 and 8, separates at token 59."></a><figcaption>Figure 4. Where each pair first differed, counting the first generated token as one. Leaves are grouped by common prefix. Their horizontal endpoints are illustrative, not total lengths. <a href="data/splits.csv">All 28 comparisons in all four rounds</a>.</figcaption></figure>
+<span class="target" id="figure-4"><a class="copy" href="#figure-4" aria-label="Copy link to figure-4" title="Copy link">#</a></span><figure><a href="figures/04-branches.png"><img width="1904" height="1071" src="figures/04-branches.png" alt="Prefix tree: at token 28, slots 2, 6 and 8 split from slots 3 and 5. At token 29, slot 2 splits from slots 6 and 8. Those last two split at token 59."></a><figcaption>Figure 4. Each number marks the first token at which two prefixes differed, counting from one. Splits are evenly spaced from left to right in the order they occurred. Branch lengths do not measure token counts. <a href="data/splits.csv">All 28 pairs in each of four rounds</a>.</figcaption></figure>
 <p>Fifteen of the 28 pairs differed at token 2. By token 59, all eight prefixes were distinct. The earliest completion was still more than 200 tokens away. Therefore, the departure of shorter requests <strong>cannot explain the initial splits in this example</strong>. It could still matter later. This is a tree of exact token prefixes, not a classification of reasoning strategies.</p>
 <p>Other prompts behaved differently. At width eight, 5.00 produced four distinct 128-token prefixes and seven distinct full traces; 0.75 produced seven and eight, respectively. In all tested placements the three prompts retained their own final letter. We observed a counterexample to position invariance for traces, not for decisions.</p>
 <span class="target" id="cost"><a class="copy" href="#cost" aria-label="Copy link to cost" title="Copy link">#</a></span><h2>6. What did the two controls cost in throughput?</h2>
@@ -518,10 +518,46 @@ figcaption{line-height:1.55}footer{margin:3em auto 0;padding:1em 0;border-top:1p
 <p>At width eight, generating the same 1,024 tokens took an extra 0.513 seconds per group on average, a <strong>38.8% increase in elapsed time</strong>. The 27.95% reduction in throughput and the 38.8% increase in time describe the same workload. The two percentages have different denominators.</p>
 <p>At just one output token per request we saw no uniform penalty. At widths 1, 2, 4 and 8, throughput was 23.10, 29.92, 43.72 and 65.89 tokens/s with the option off, versus 21.31, 35.20, 43.73 and 66.74 with it on. At width two the first model step contained both requests in 6/16 OFF groups and 14/16 ON groups. This test includes input processing, scheduling and HTTP overhead. We cannot attribute the increase to faster arithmetic.</p>
 <span class="target" id="time-to-last"><a class="copy" href="#time-to-last" aria-label="Copy link to time-to-last" title="Copy link">#</a></span><h3>7.4 When a slower token rate still meant an earlier last answer</h3>
-<p>In the game, what matters to the next round of an experiment may be the arrival of the <strong>last</strong> answer. We therefore timed the natural completions separately. With eight copies of one prompt, the average time to the last reply fell from <strong>5.042 to 4.404 seconds</strong>. ON finished first in four of six comparisons. This reverses the fixed-length result, without contradicting it.</p>
+<p>If the next round must wait for all eight answers, the <strong>last</strong> reply sets the pace. We sent eight copies of each prompt at once and let the model finish each reply naturally. With Batch Invariance on, the mean wait fell from <strong>5.042 to 4.404 seconds</strong> across six groups, even though the same setting slowed generation at a fixed output length.</p>
 <span class="target" id="figure-7"><a class="copy" href="#figure-7" aria-label="Copy link to figure-7" title="Copy link">#</a></span><figure><a href="figures/07-wait-for-eight.png"><img width="1904" height="1071" src="figures/07-wait-for-eight.png" alt="At width eight, OFF to ON took 1.322 to 1.835 seconds for 128 tokens, 5.042 to 4.404 for identical prompts run to completion, and 4.396 to 4.845 for mixed prompts."></a><figcaption>Figure 7. Mean time until all eight requests finished, first process per setting only. There were 16 groups per setting at fixed length, six homogeneous groups at natural length and two mixed groups at natural length. <a href="data/bi_natural.csv">Completion records</a>.</figcaption></figure>
+<p>The middle pair of bars in Figure 7 hides a reversal. At 4.50, switching Batch Invariance on made the wait longer in both rounds. At 5.00 and 0.75, it shortened the wait in both rounds, accounting for all four comparisons in which ON finished first.</p>
+<span class="target" id="table-4b"><a class="copy" href="#table-4b" aria-label="Copy link to table-4b" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Payoff</th>
+<th align="right">OFF (s)</th>
+<th align="right">ON (s)</th>
+<th align="right">ON − OFF (s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">4.50</td>
+<td align="right">3.736</td>
+<td align="right">4.575</td>
+<td align="right">+0.839</td>
+</tr>
+<tr>
+<td align="left">5.00</td>
+<td align="right">7.755</td>
+<td align="right">5.446</td>
+<td align="right">−2.309</td>
+</tr>
+<tr>
+<td align="left">0.75</td>
+<td align="right">3.637</td>
+<td align="right">3.192</td>
+<td align="right">−0.445</td>
+</tr>
+<tr>
+<td align="left"><strong>All</strong></td>
+<td align="right"><strong>5.042</strong></td>
+<td align="right"><strong>4.404</strong></td>
+<td align="right"><strong>−0.638</strong></td>
+</tr>
+</tbody></table></div>
+<p><em>Table 4b. Mean time from the first send to the last of eight replies, in seconds. Each prompt was tested twice per setting. The last row averages all six groups per setting. A positive difference means a longer wait with ON. Means and differences use unrounded timings from the <a href="data/bi_natural.csv">per-request records</a>.</em></p>
 <p>At payoff 5.00 in the second round, the eight OFF traces ranged from 169 to 985 intermediate tokens. The longest took the most time, and the group finished in 8.48 seconds. With ON, all eight traces had 384 tokens and the group finished in 5.44 seconds. Across the six homogeneous groups the mean length of the longest trace fell from 611 to 308 tokens.</p>
-<p>This is a small, workload-specific observation. At 4.50, both groups finished sooner with OFF. In the two alternating-prompt groups, mean elapsed time <strong>rose</strong> from 4.396 to 4.845 seconds. Output length is an outcome of the intervention, not a controlled workload in this test.</p>
+<p>These timings describe three prompts, not a general speedup. In the two groups that alternated between prompts, mean elapsed time <strong>rose</strong> from 4.396 to 4.845 seconds. With natural stopping, the setting can change both the token rate and the number of tokens generated.</p>
 <span class="target" id="immediate-bi"><a class="copy" href="#immediate-bi" aria-label="Copy link to immediate-bi" title="Copy link">#</a></span><h3>7.5 A repeatable decision can still miss a benchmark</h3>
 <p>In a separate immediate-answer test we ran the four probes from Section 3.2 eight times per setting, without generating intermediate text. For each prompt, the A-minus-B score varied with the option off and was constant with it on.</p>
 <span class="target" id="table-5"><a class="copy" href="#table-5" aria-label="Copy link to table-5" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>

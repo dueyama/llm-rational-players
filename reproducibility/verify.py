@@ -245,6 +245,7 @@ def invariance():
     capped=rows('bi_capped')
     assert len(capped)==264
     rates, times, stops = {}, {}, {}
+    by_prompt = {}
     for run in ('off','on'):
         fixed=[r for r in capped if r['run']==run]
         assert len(fixed)==132
@@ -276,16 +277,29 @@ def invariance():
             labels=items.split('|')
             assert len(g)==len(labels) and len(values(g,'schedule'))==1
             kind=len(g) if len(set(labels))==1 else 'mixed'
+            last_ns=max(int(r['elapsed_ns']) for r in g)
             if kind==8:
+                assert sorted(int(r['request']) for r in g)==list(range(1,9))
+                by_prompt[run,labels[0],rep]=last_ns
                 lengths=[int(r['reasoning_tokens']) for r in g]
                 print('BI wave',run,rep,labels[0],'range',min(lengths),max(lengths))
                 assert int(max(g,key=lambda r:int(r['elapsed_ns']))['reasoning_tokens'])==max(lengths)
-            portions[kind].append(max(int(r['elapsed_ns']) for r in g)*1e-9)
+            portions[kind].append(last_ns*1e-9)
         assert {k:len(v) for k,v in portions.items()}=={1:21,2:6,4:6,8:6,'mixed':2}
         for key,t in portions.items():
             stops[run,key]=sum(t)/len(t)
             print('BI natural',run,key,'mean and individual seconds',round(stops[run,key],4),
                   [round(x,4) for x in t] if key in (8,'mixed') else '')
+    # Table 4b: use each group's last reply, not the mean of eight latencies.
+    # The first OFF/ON processes each contributed two rounds per prompt.
+    assert len(by_prompt)==12
+    for item in ('d450','d500','d075'):
+        off,on=([by_prompt[run,item,rep] for rep in ('1','2')] for run in ('off','on'))
+        assert all((a>b if item=='d450' else a<b) for a,b in zip(on,off))
+        print('Table 4b',item,'OFF, ON, ON - OFF (s):',
+              f'{sum(off)/2e9:.3f} {sum(on)/2e9:.3f} {(sum(on)-sum(off))/2e9:+.3f}')
+    print('Table 4b all OFF, ON, ON - OFF (s):',
+          f"{stops['off',8]:.3f} {stops['on',8]:.3f} {stops['on',8]-stops['off',8]:+.3f}")
     probes=groups(rows('bi_probes'),'run','item')
     for run in ('on','off'):
         waves=groups([r for r in parallel if r['run']==run and r['width']=='8'

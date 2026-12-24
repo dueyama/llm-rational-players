@@ -233,9 +233,9 @@ Slot 2 generated 1,359 intermediate tokens and slot 6 generated 279, a factor of
 
 <a id="figure-4"></a>
 
-![Prefix tree: slots 1, 4 and 7 separate from slots 2, 3, 5, 6 and 8 at the second token. The last identical pair, slots 6 and 8, separates at token 59.](figures/04-branches.png)
+![Prefix tree: at token 28, slots 2, 6 and 8 split from slots 3 and 5. At token 29, slot 2 splits from slots 6 and 8. Those last two split at token 59.](figures/04-branches.png)
 
-*Figure 4. Where each pair first differed, counting the first generated token as one. Leaves are grouped by common prefix. Their horizontal endpoints are illustrative, not total lengths. [All 28 comparisons in all four rounds](data/splits.csv).*
+*Figure 4. Each number marks the first token at which two prefixes differed, counting from one. Splits are evenly spaced from left to right in the order they occurred. Branch lengths do not measure token counts. [All 28 pairs in each of four rounds](data/splits.csv).*
 
 Fifteen of the 28 pairs differed at token 2. By token 59, all eight prefixes were distinct. The earliest completion was still more than 200 tokens away. Therefore, the departure of shorter requests **cannot explain the initial splits in this example**. It could still matter later. This is a tree of exact token prefixes, not a classification of reasoning strategies.
 
@@ -334,7 +334,7 @@ At just one output token per request we saw no uniform penalty. At widths 1, 2, 
 
 ### 7.4 When a slower token rate still meant an earlier last answer
 
-In the game, what matters to the next round of an experiment may be the arrival of the **last** answer. We therefore timed the natural completions separately. With eight copies of one prompt, the average time to the last reply fell from **5.042 to 4.404 seconds**. ON finished first in four of six comparisons. This reverses the fixed-length result, without contradicting it.
+If the next round must wait for all eight answers, the **last** reply sets the pace. We sent eight copies of each prompt at once and let the model finish each reply naturally. With Batch Invariance on, the mean wait fell from **5.042 to 4.404 seconds** across six groups, even though the same setting slowed generation at a fixed output length.
 
 <a id="figure-7"></a>
 
@@ -342,9 +342,22 @@ In the game, what matters to the next round of an experiment may be the arrival 
 
 *Figure 7. Mean time until all eight requests finished, first process per setting only. There were 16 groups per setting at fixed length, six homogeneous groups at natural length and two mixed groups at natural length. [Completion records](data/bi_natural.csv).*
 
+The middle pair of bars in Figure 7 hides a reversal. At 4.50, switching Batch Invariance on made the wait longer in both rounds. At 5.00 and 0.75, it shortened the wait in both rounds, accounting for all four comparisons in which ON finished first.
+
+<a id="table-4b"></a>
+
+| Payoff | OFF (s) | ON (s) | ON − OFF (s) |
+|:--|--:|--:|--:|
+| 4.50 | 3.736 | 4.575 | +0.839 |
+| 5.00 | 7.755 | 5.446 | −2.309 |
+| 0.75 | 3.637 | 3.192 | −0.445 |
+| **All** | **5.042** | **4.404** | **−0.638** |
+
+*Table 4b. Mean time from the first send to the last of eight replies, in seconds. Each prompt was tested twice per setting. The last row averages all six groups per setting. A positive difference means a longer wait with ON. Means and differences use unrounded timings from the [per-request records](data/bi_natural.csv).*
+
 At payoff 5.00 in the second round, the eight OFF traces ranged from 169 to 985 intermediate tokens. The longest took the most time, and the group finished in 8.48 seconds. With ON, all eight traces had 384 tokens and the group finished in 5.44 seconds. Across the six homogeneous groups the mean length of the longest trace fell from 611 to 308 tokens.
 
-This is a small, workload-specific observation. At 4.50, both groups finished sooner with OFF. In the two alternating-prompt groups, mean elapsed time **rose** from 4.396 to 4.845 seconds. Output length is an outcome of the intervention, not a controlled workload in this test.
+These timings describe three prompts, not a general speedup. In the two groups that alternated between prompts, mean elapsed time **rose** from 4.396 to 4.845 seconds. With natural stopping, the setting can change both the token rate and the number of tokens generated.
 
 <a id="immediate-bi"></a>
 
