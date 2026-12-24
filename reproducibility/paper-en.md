@@ -1,6 +1,6 @@
-# Same Prompt, Eight Different Reasoning Traces: Reproducibility in vLLM at Temperature Zero
+# Reproducibility in vLLM at Temperature Zero: Same Prompt, Eight Different Reasoning Traces
 
-*A quantitative case study of gpt-oss-120b, from one-letter decisions to parallel inference*
+*Measuring the trade-off between throughput and reproducibility with gpt-oss-120b on vLLM 0.35.0*
 
 **Daishin Ueyama** · Research report · 24 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players/tree/main/reproducibility)
 
@@ -10,19 +10,21 @@
 
 ## Abstract
 
-The [vLLM 0.35.0 documentation](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) explains that the default configuration favors performance over guaranteed reproducibility. For a researcher comparing language models, the practical question is how much variation to expect when repeating a measurement. We examined two outcomes in a one-round game: the model’s final decision and the full sequence of tokens it generated on the way to that decision.
+[vLLM 0.35.0 documents a deliberate trade-off](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/): its default configuration prioritizes performance and does not guarantee reproducible results. We measured what that policy meant for a one-round game at temperature zero. How often did vLLM repeat the final decision? How often did it repeat every token leading to that decision? What did it cost to make the output reproducible?
 
-We audited 9,280 responses across two model sizes and two inference engines. At temperature zero, gpt-oss-120b on vLLM repeated its final letter on all five passes for **463 of 464 prompts**, yet repeated its complete output on all five passes for **0 of 464**. The other three configurations repeated the complete output for all 464 prompts.
+We audited 9,280 responses from two model sizes, using the llama-server bundled with Ollama as a comparison for vLLM. With gpt-oss-120b on vLLM, the final letter matched across all five passes for **463 of 464 prompts**. The complete output matched across all five for **0 of 464**. With gpt-oss-20b on vLLM and with both models on llama-server, the complete output matched on all 464 prompts.
 
-On three selected prompts, fixing the order of work within each expert network during input processing made serial generation repeatable. For concurrent requests we also fixed batch membership and initial position. With both controls, all 50 tested prompt–batch–position combinations reproduced their entire outputs across four rounds spanning one server restart. Eight copies of one prompt produced eight different traces, each of which returned in the same position. In a separate test with eight simultaneous requests of 128 output tokens each, our controls reduced aggregate throughput from 815.34 to 774.96 tokens per second (4.95%).
+We then tested gpt-oss-120b on vLLM alone. For three selected prompts, fixing the order of work within each expert network during input processing made serial generation repeatable. For parallel requests we also fixed batch membership and initial position. All 50 tested prompt–batch–position combinations reproduced their entire outputs across four rounds spanning one server restart. Eight copies of one prompt produced eight different traces, each of which returned in the same position. At eight concurrent requests of 128 output tokens each, our controls reduced aggregate throughput from 815.34 to 774.96 tokens per second (4.95%).
 
-In a separate test of vLLM’s built-in Batch Invariance, 0/50 numbered requests reproduced their full output across two parallel rounds with the option off, versus 50/50 with it on. With the option on, all 200 parallel completions across two server processes also matched their prompt’s serial reference. For 128 tokens per request, throughput fell by 59% for one request and 28% for eight. Across six groups of eight identical requests allowed to finish naturally, however, mean time to the last response fell from 5.04 to 4.40 seconds. Fixed-length throughput and time to the last answer measure different costs.
+In a separate test, we removed our controls and compared vLLM’s [Batch Invariance](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/) setting with its own OFF baseline. Across two parallel rounds, 0/50 numbered requests repeated their complete output with the feature off, versus 50/50 with it on. With the feature on, all 200 parallel completions across two server processes matched their prompt’s serial reference. At 128 tokens per request, throughput fell by 59% for one request and 28% for eight. Yet across six groups of eight identical requests allowed to finish naturally, mean time to the last response fell from 5.04 to 4.40 seconds. On this workload, a lower token rate did not always mean a longer wait.
 
 <a id="question"></a>
 
-## 1. What does “not guaranteed” mean for an experiment?
+## 1. What does vLLM’s reproducibility policy mean in practice?
 
-A model answers the same question five times. Each time it chooses A. Has the result been reproduced? If the quantity of interest is the decision, yes. If it is the number of tokens the model needed to reach that decision, we still have to count them.
+The [vLLM 0.35.0 manual](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) states the design choice explicitly: “vLLM does not guarantee the reproducibility of the results by default, for the sake of performance.” Our question was how to measure the consequences of that choice in an experiment.
+
+Suppose vLLM returns A five times for the same input. If we are studying which move a player chooses, the result has repeated. If we are studying the explanation or the number of tokens the model used, those five letters tell us very little. The distinction mattered when a reader asked about an unexpected result in our earlier study.
 
 <a id="jan-questions"></a>
 
@@ -51,7 +53,7 @@ The two openings of equal length gave different results. After “We have”, th
 
 A second observation changed the question. In a [separate 120B replay](https://dueyama.github.io/llm-rational-players/#trace-split) of 116 prompts, vLLM reproduced all 116 final letters from the first historical pass but only **2 of 116 complete outputs**. A complete output includes the trace, channel markers, answer and any returned termination token. We needed a baseline before interpreting differences between engines: **how often would the output change if we kept the engine the same?**
 
-The original study had already run each prompt five times on each engine at both model sizes. We used those records to measure within-engine variation, then tested whether controlling execution order could reduce it and at what cost. The [vLLM documentation](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) explains why reproducibility is not guaranteed by default; it does not tell us how often a given experiment will reproduce its decisions or its traces.
+The original study had already run each prompt five times on each engine at both model sizes. We used those records to measure how often each configuration repeated itself (Section 2). The intervention, restart and timing experiments in Sections 3–7 concern **gpt-oss-120b served by vLLM 0.35.0**. We did not run those experiments on Ollama.
 
 ### 1.2 The game and the unit of comparison
 
@@ -70,7 +72,9 @@ The original study varied one payoff from 0.00 to 7.00 in steps of 0.25. Four la
 
 ### 1.3 What vLLM documents and what we tested
 
-The documented option for online serving is [Batch Invariance](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/). In vLLM 0.35.0 this is a beta feature, with gpt-oss-120b among the tested models. The reproducibility guidance concerns the same hardware and vLLM version. We first asked a narrower question: can we reproduce a given output by recreating its batch and initial position? We then tested the built-in option separately, asking whether a request gives the same output even when its neighbors, position or batch size change.
+For online serving, vLLM documents [Batch Invariance](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/) as the way to make results insensitive to batch size and order. The feature uses deterministic kernels and disables some optimizations, which can reduce performance. In version 0.35.0 it is a beta feature, with gpt-oss-120b among the tested models. The [reproducibility guidance](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) requires the same hardware and vLLM version.
+
+We distinguished two tests. First, if we reconstruct the same batch and starting positions in vLLM, does each request reproduce its own output? Second, if we enable Batch Invariance instead, does each request reproduce its *serial* output when we vary its neighbors, position or batch size? The first test uses experimental controls we implemented. Only the second tests the documented serving feature.
 
 Temperature zero specifies how to pick a token given its scores. It does not specify how the hardware must compute those scores. For example, two summation orders can give slightly different floating-point results. If the two highest scores are close, their ranking can change. Once a different token is appended, the model receives a different prefix on the next step. This is one possible route from a small numerical difference to a large difference in length. It is not necessary to assume that a random draw took place. [Yuan et al.](https://arxiv.org/abs/2506.09501) and [He](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) discuss numerical variation and batch-dependent results.
 
@@ -80,7 +84,7 @@ A [vLLM engineering report](https://github.com/vllm-project/vllm/issues/52525) i
 
 <a id="audit"></a>
 
-## 2. Five passes: the decision usually repeated, the full output often did not
+## 2. Five passes on vLLM: the final letter and the complete output
 
 We grouped the [original response records](https://github.com/dueyama/llm-rational-players/blob/d8aeb27e46a133de17c066cfddcb0de0b05f7d51/records/deliberative.csv) by model, engine and exact prompt. This audit uses only the deliberative half of the original local experiment: 464 prompts × 5 passes × 2 model sizes × 2 engines = 9,280 responses. The other protocol, an immediate one-letter answer, is not pooled with these data. Some historical passes crossed a job boundary: the 120B llama-server objective runs resumed after an interruption, and the 120B vLLM objective run finished recording before a downstream aggregation error. We checked all five records per key. This is a retrospective audit, not a randomized comparison within one server lifetime.
 
@@ -90,7 +94,7 @@ We grouped the [original response records](https://github.com/dueyama/llm-ration
 
 *Figure 1. Each bar counts prompts, not calls. The llama-server executable was the one distributed with Ollama. Five valid decisions were available for 459 and 456 of the 464 prompts in the two 20B conditions, respectively. Both 120B conditions had 464. [Prompt-level results](data/five_pass.csv).*
 
-The outlier was **120B on vLLM**. The single changing decision was A, B, A, A, A at payoff 5.00, with A on top, no explicit objective and “A or B” in the reply instruction. The contrast with 20B on the same engine and 120B on the other engine matters. Neither “large models do this” nor “vLLM always does this” follows from the table.
+Only **120B on vLLM** varied on every prompt when we compared complete outputs. The single changing decision was A, B, A, A, A at payoff 5.00, with A on top, no explicit objective and “A or B” in the reply instruction. The 20B result on the same vLLM installation illustrates the other side of the policy: a configuration can reproduce every measured output even when the software makes no such guarantee.
 
 ### 2.1 Why a between-engine mismatch needs a baseline
 
@@ -109,7 +113,7 @@ All 116 decisions repeated within vLLM in this 120B subset. We therefore retain 
 
 <a id="mechanism"></a>
 
-## 3. A reversible intervention on one request at a time
+## 3. Controlling the order of work in vLLM, one request at a time
 
 ### 3.1 What could still change at temperature zero?
 
@@ -158,7 +162,7 @@ Variation returned when sorting was removed. Reinstating the sort reproduced the
 
 ## 4. Parallel inference: two controls, tested separately
 
-A serving engine can process several requests together. Even if a client sends eight calls at once, they need not reach the scheduler together or in the same order. With the same instrumented worker and asynchronous scheduler, we crossed two interventions:
+vLLM can process several requests together. Even if a client sends eight calls at once, they need not reach the scheduler together or in the same order. With the same instrumented vLLM worker and asynchronous scheduler, we crossed two interventions:
 
 - **Expert order:** during prefill, sort work assigned to each expert as in Section 3.
 - **Batch and positions:** hold an entire group of requests (a wave) until all have arrived. Admit them in request-number order. Check the order actually passed to the model, rather than inferring it from the order in which responses return.
@@ -197,7 +201,7 @@ With expert order alone, relabeling could account for the 0.75 result. For the o
 
 <a id="restart"></a>
 
-## 5. Would the same traces come back after a restart?
+## 5. Would the same traces come back after a vLLM server restart?
 
 We removed the 128-token limit, kept both controls and allowed the model to finish normally, subject to a safety cap of 3,840 generated tokens. We ran two complete rounds, stopped the server, released the GPU, loaded the same model in a new server process on the same GPU and ran two more rounds. This was one **server restart**, not a host reboot or a clean build.
 
@@ -363,9 +367,9 @@ At 5.75 the OFF answer switched to B on calls 5 and 8, both at −0.500. The ON 
 
 <a id="discussion"></a>
 
-## 8. Implications for experiments with language models
+## 8. What the vLLM results mean for this experiment
 
-### 8.1 What remains of the original observation?
+### 8.1 What can we attribute to a change of engine?
 
 The [questions that motivated this study](#jan-questions) separate two claims. On the 4.50 prompt, the 20B traces diverged at token 2, and each engine reproduced its own complete output on all five passes. The disagreement between engines was repeatable. The shared openings did not establish that token 2 determined the answer.
 
@@ -373,15 +377,15 @@ The same prompt provides a useful contrast at 120B. In the [earlier replay](http
 
 The distinction runs both ways. If the endpoint is a strategic decision, counting non-identical strings would greatly overstate instability in this experiment. If the endpoint is reasoning length, an answer-only check would have missed a nearly fivefold difference between copies of the same input. Neither endpoint is a substitute for the other. The experiment does not tell us whether a longer trace was a better argument.
 
-### 8.2 What did the controls establish?
+### 8.2 What did the two approaches to reproducibility in vLLM achieve?
 
 The reversible serial test identifies within-expert ordering as a useful point of intervention on this path. The parallel test shows that controlling that order alone was insufficient to repeat all numbered outputs. With both interventions, **the mapping from initial slot to trace repeated**, even when the serving process changed. It does not follow that assigning an arbitrary new question to slot 2 will make its answer longer. The model was not given a slot label. Position here indexes an execution context; it is not a demonstrated psychological or linguistic preference.
 
-The built-in option addressed a stronger requirement. On these prompts, changing the execution context no longer changed the observed output. It did not recover a uniquely correct trace. For two of the three prompts it even produced a different sequence from the one that our custom sort consistently produced in serial execution.
+With vLLM’s built-in Batch Invariance, the parallel requests matched their serial references even though we recorded different execution schedules. The option did not recover a uniquely correct trace. For two of the three prompts it produced a different sequence from the one that our custom sort consistently produced in serial execution.
 
-The [documented trade-off](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) is measurable here, but the two timing experiments have **separate baselines**. At width eight, our controls reduced fixed-length throughput by 4.95% relative to their own baseline; Batch Invariance reduced it by 27.95% relative to its own OFF process. The measurements used different instrumentation and server lifetimes, so subtracting these percentages would not isolate the cost of position invariance. We did not locate the first differing arithmetic instruction.
+vLLM’s [feature documentation](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/) explicitly describes the potential performance cost of making outputs reproducible. At eight requests of 128 tokens each, enabling Batch Invariance reduced throughput by 27.95% relative to its own OFF process. The 4.95% reduction for our two controls was measured against a **different baseline**, with different instrumentation and server processes. Subtracting the two percentages would not isolate the cost of position invariance. The ON/OFF comparison also changed the attention and expert kernels together. We did not identify the first arithmetic operation at which results diverged.
 
-### 8.3 A practical design for the next comparison
+### 8.3 How we would design the next vLLM comparison
 
 1. **Repeat the unchanged condition first.** Report final-letter agreement, exact trace agreement, length and invalid counts separately. Retain intermediate score diagnostics when comparing nearly tied decisions.
 2. **Match the execution context.** If comparing two prompts, replay both with the same neighbors, width and slot. Then rotate the positions. A fixed slot helps replication; rotating it checks whether the effect survives reassignment.
@@ -390,7 +394,9 @@ The [documented trade-off](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility
 
 ### 8.4 Conclusion
 
-On the original 120B vLLM runs the final letter changed for one of 464 prompts, but the complete output varied for all 464. The smaller follow-up distinguished two forms of reproducibility. Our controls brought back **the same eight different traces**. Batch Invariance gave **one trace for all eight copies**, identical to the result in isolation. For experiments comparing the wording or length of explanations, test against a serial reference as well as repeating the same batch. For performance, time both a fixed amount of output and the actual task.
+The vLLM documentation specifies a performance preference. Our measurements show why the outcome being measured matters. For gpt-oss-120b on vLLM 0.35.0, the final letter varied on just one of 464 prompts, while the complete output varied on all 464. The 20B model on the same installation repeated its complete output on every prompt.
+
+In the smaller 120B experiment, fixing the batch and the order of work brought back **the same eight different traces** for one question. With vLLM’s Batch Invariance, **all eight matched the single trace obtained in isolation**. Enabling the feature reduced fixed-length throughput, but in some groups it also shortened the longest reply enough for the batch to finish sooner. For our next vLLM experiment, we would measure both tokens per second and the time to the last answer. These measurements describe this vLLM configuration and workload; they do not establish how another serving engine would respond to the same interventions.
 
 <a id="protocol"></a>
 

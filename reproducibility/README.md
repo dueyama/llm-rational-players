@@ -1,10 +1,12 @@
-# Reproducibility in vLLM at temperature zero
+# Reproducibility in vLLM at Temperature Zero: Same Prompt, Eight Different Reasoning Traces
 
 Daishin Ueyama · 24 December 2026 · Research report
 
 **[Read the report on GitHub Pages](https://dueyama.github.io/llm-rational-players/reproducibility/)** · [Markdown](paper-en.md) · [Custom controls](https://dueyama.github.io/llm-rational-players/reproducibility/#controls) · [Restart](https://dueyama.github.io/llm-rational-players/reproducibility/#restart) · [Batch Invariance](https://dueyama.github.io/llm-rational-players/reproducibility/#batch-invariance) · [Throughput](https://dueyama.github.io/llm-rational-players/reproducibility/#invariance-cost) · [Completion time](https://dueyama.github.io/llm-rational-players/reproducibility/#time-to-last)
 
-The [vLLM 0.35.0 documentation](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) explains why the default configuration does not guarantee reproducibility. With our two experimental controls, eight identical requests produced eight different traces that returned in the same positions after a restart. In a separate test of [Batch Invariance](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/), all 200 parallel completions matched the serial output for the corresponding prompt. That stronger result cost 28% of fixed-length throughput at width eight on this setup. The follow-up used three selected prompts, not the full 464-prompt audit.
+[vLLM 0.35.0](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) prioritizes performance and does not promise reproducibility by default. We measured how that choice affected the final answer, the full output and the time to finish a batch. The five-pass audit uses Ollama’s bundled llama-server for comparison. All interventions, restart tests and timings used gpt-oss-120b on vLLM.
+
+Our two experimental controls reproduced eight different traces in their original positions. In a separate test of [Batch Invariance](https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/), all 200 parallel completions matched the serial output for the corresponding prompt. At eight simultaneous requests of 128 tokens each, the feature reduced throughput by 28% relative to OFF. These follow-up measurements used three selected prompts, not the full 464-prompt audit.
 
 This report follows [the original game study](https://dueyama.github.io/llm-rational-players/#trace-split). [The questions on X and the 20B replay](https://dueyama.github.io/llm-rational-players/reproducibility/#jan-questions) explain why we compared each engine with itself. [Section and figure links](../LINKS.md#reproducibility-in-vllm) · [MIT license](../LICENSE).
 

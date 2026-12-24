@@ -23,7 +23,7 @@ def canvas(index,title,sub,footer):
     def text(x,y,s,sz,color=ink,bold=False,**kw):
         return f.text(x,y,s,fontsize=sz,color=color,weight='bold' if bold else 'normal',
                       va='center',**kw)
-    text(.05,.939,'LLM  /  REPEATABILITY     +     TEMPERATURE 0',11,teal,True)
+    text(.05,.939,'vLLM 0.35.0  /  REPRODUCIBILITY     +     TEMPERATURE 0',11,teal,True)
     text(.95,.939,'EXPERIMENTS      %02d / 07'%index,11,mid,True,ha='right')
     text(.05,.855,title,25,ink,True)
     text(.05,.788,sub,14,mid)

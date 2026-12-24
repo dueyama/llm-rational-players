@@ -9,7 +9,7 @@ const links=read('LINKS.md')
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const reports=[
   {dir:'',label:'Strategic choice',guide:'records/README.md',counts:[80,16,8,15]},
-  {dir:'reproducibility/',label:'LLM reproducibility',guide:repo+'/tree/main/reproducibility',
+  {dir:'reproducibility/',label:'vLLM reproducibility',guide:repo+'/tree/main/reproducibility',
    counts:[35,11,7,13]}
 ]
 
@@ -40,7 +40,7 @@ function render({dir,label,guide,counts}){
   assert(!content.includes('<a id='))
   for(const id of ids)assert(links.includes(origin+dir+'#'+id+')'),dir+id)
   const other=dir ? '<a href="../#trace-split">Original game study</a>' :
-    '<a href="reproducibility/">Reproducibility study</a>'
+    '<a href="reproducibility/">vLLM reproducibility study</a>'
   const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>'+escape(title)+'</title><style>'+read('scripts/report.css')+'</style></head><body id="top"><header><a href="#top">'+label+' &nbsp; / &nbsp; Research report</a><details><summary>Contents</summary><nav>'+titles.join('')+'</nav></details></header><main>'+content+'<footer>'+other+' · <a href="'+guide+'">Data guide</a> · <a href="'+(dir?'../':'')+'LICENSE">MIT license</a> · <a href="#top">Back to top</a></footer></main><div role="status" id="feedback"></div><script>'+read('scripts/links.js')+'</script></body></html>'
   return {dir,html,ids}
 }

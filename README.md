@@ -18,7 +18,7 @@ The experiment separates the score assigned to a token, the action it denotes an
 
 [Read the follow-up study](https://dueyama.github.io/llm-rational-players/reproducibility/) · [Code, data and instructions](reproducibility/README.md) · [How the study started](https://dueyama.github.io/llm-rational-players/reproducibility/#jan-questions)
 
-Does a repeated A/B choice imply a repeated reasoning trace? We checked five passes through the game, then tested reproducibility across concurrent requests and a server restart. To verify the tables without running inference, use `python3 -B reproducibility/verify.py` (Python 3.10+).
+[vLLM’s default settings](https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/) favor performance over guaranteed reproducibility. We measured how often vLLM repeated the final letter and the full reasoning trace, then tested the throughput cost of Batch Invariance. To verify the tables without running inference, use `python3 -B reproducibility/verify.py` (Python 3.10+).
 
 ## Run the dialogue speed benchmark
 
