@@ -14,6 +14,12 @@ The experiment separates the score assigned to a token, the action it denotes an
 
 ![Cooperation against payoff, by local model and protocol](local/figures/04-factorial.png)
 
+## Reproducibility in vLLM
+
+[Read the follow-up study](https://dueyama.github.io/llm-rational-players/reproducibility/) · [Code, data and instructions](reproducibility/README.md) · [How the study started](https://dueyama.github.io/llm-rational-players/reproducibility/#jan-questions)
+
+Does a repeated A/B choice imply a repeated reasoning trace? We checked five passes through the game, then tested reproducibility across concurrent requests and a server restart. To verify the tables without running inference, use `python3 -B reproducibility/verify.py` (Python 3.10+).
+
 ## Run the dialogue speed benchmark
 
 How long do 256 pairs take on one GPU? [Results and figures](https://dueyama.github.io/llm-rational-players/benchmark/) · [Mac and NVIDIA setup, code and tests](benchmark/README.md) · [Timing data](benchmark/reference.csv). This companion experiment measures serving speed, separately from the game study below.
@@ -26,6 +32,7 @@ Use Node.js 22 or later, from this directory. The checks use built-in modules on
 node scripts/check-records.mjs
 node local/verify.mjs
 node local/rounding.mjs
+node local/trace-check.mjs
 node api/verify.mjs
 node align.mjs
 node api/paired.mjs
@@ -50,7 +57,7 @@ node scripts/request.mjs api 1
 
 ## Static site
 
-The self-contained project directory includes [index.html](index.html) and its local image assets. It can be served directly from the repository root. The [link index](LINKS.md) lists stable fragments for sharing individual results. To regenerate the HTML from [paper-en.md](paper-en.md), use Node.js 22+ with `marked@17.0.5` installed and run `node scripts/build.mjs`. No build tool is needed for reading.
+The self-contained project directory includes [index.html](index.html) and its local image assets. It can be served directly from the repository root. The [link index](LINKS.md) lists stable fragments for sharing individual results. To regenerate both HTML reports from [the game study](paper-en.md) and [the reproducibility study](reproducibility/paper-en.md), use Node.js 22+ with `marked@17.0.5` installed and run `node scripts/build.mjs`. No build tool is needed for reading.
 
 ## License and attribution
 

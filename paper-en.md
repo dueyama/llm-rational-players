@@ -2,7 +2,7 @@
 
 *The Effects of Inference Engines, Action Presentation, and Reasoning Effort on Strategic Choice*
 
-Research report · 21 December 2026 · Updated 23 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players)
+Research report · 21 December 2026 · Updated 24 December 2026 · [Code and data on GitHub](https://github.com/dueyama/llm-rational-players) · [Follow-up: reproducibility in vLLM](https://dueyama.github.io/llm-rational-players/reproducibility/)
 
 <a id="abstract" name="abstract"></a>
 
@@ -428,6 +428,8 @@ Starting both engines with “We have” still gave opposite answers. Supplying 
 
 **How common was an early split?** We compared the generated token IDs on the original 29 payoffs × four layouts, counting each item once, with the objective and “A or B” fixed. Among items answered by both engines, the intermediate sequences differed in all 111 at 20B and all 116 at 120B. The median first differing position was token 20 and token 4, respectively. Yet the final choices agreed on **110/111** and **115/116**. In fact, on the very same 4.50 question, 120B also began “We have” versus “We need” but both chose A. These positions describe the observed sequences, not a stable property of the engines: only 2 of the 116 vLLM 120B sequences exactly reproduced the first historical pass, although all 116 final choices matched it.
 
+**What if we keep the engine the same?** In a [follow-up study](https://dueyama.github.io/llm-rational-players/reproducibility/#audit), we checked all five passes of 464 prompts on each model and engine. On gpt-oss-120b with vLLM, the final letter repeated on 463 of 464 prompts, but the complete output repeated on none. We then tested [whether the same traces returned after a restart](https://dueyama.github.io/llm-rational-players/reproducibility/#restart) and [whether vLLM’s Batch Invariance could reproduce the output of a request run alone](https://dueyama.github.io/llm-rational-players/reproducibility/#batch-invariance).
+
 <a id="opponent-swap" name="opponent-swap"></a>
 
 ### 4.8 Did the model use the other player’s payoffs?
@@ -784,6 +786,8 @@ The [first article on X](https://x.com/dueyama/status/2133568240253333860) was a
 After reading this report, [Jan asked a second question](https://x.com/JanKnochenhauer/status/2135042401626370092): if the model could deliberate, would the engines still disagree on the *same* questions? We went back to the 16 disagreements in the immediate 20B comparison and measured the gap between A and B at the final answer. The engines now agreed on all 16, but disagreed on a question they had previously answered alike. We added [Section 4.6](#final-margins) and [replied with the results](https://x.com/dueyama/status/2135159083351285814).
 
 [Jan then asked](https://x.com/JanKnochenhauer/status/2135350618403598585) whether the engines had diverged early and settled on opposite answers. We replayed that one question with shared openings and then with each engine’s complete intermediate text. [Section 4.7](#trace-split) reports what changed. Reading the calculations prompted a separate question: [would changing only the other player’s payoffs change the decision?](#opponent-swap)
+
+[Jan’s follow-up question](https://x.com/JanKnochenhauer/status/2135785891394154881) was how long the traces stayed together after we supplied a common opening. The [replay table](https://dueyama.github.io/llm-rational-players/reproducibility/#prefix-replay) gives the counts. Comparing those traces raised a question about the experiment itself: how often would a single engine reproduce its own output? We report that test separately in [Same Prompt, Eight Different Reasoning Traces](https://dueyama.github.io/llm-rational-players/reproducibility/).
 
 Meanwhile, [Alex asked](https://x.com/Alex7647276771/status/2135178520913645992) what happened to response times beyond eight concurrent jobs. That took us back to the original speed experiment, this time [up to 256 jobs on one GPU](https://dueyama.github.io/llm-rational-players/benchmark/).
 

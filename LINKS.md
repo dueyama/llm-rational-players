@@ -2,6 +2,8 @@
 
 The section links open the [published report](https://dueyama.github.io/llm-rational-players/). The report provides a copy-link button beside every section, table and figure. The Markdown links are for readers on GitHub.
 
+[Reproducibility in vLLM: follow-up study](#reproducibility-in-vllm) · [Read on GitHub Pages](https://dueyama.github.io/llm-rational-players/reproducibility/)
+
 ## Selected results
 
 - [From the GPU benchmark to the game](https://dueyama.github.io/llm-rational-players/#introduction) · `#introduction`
@@ -105,3 +107,45 @@ The section links open the [published report](https://dueyama.github.io/llm-rati
 | References | [#references](https://dueyama.github.io/llm-rational-players/#references) | [Report](paper-en.md#references) |
 | Appendix B. Local data and reproducibility | [#local-data](https://dueyama.github.io/llm-rational-players/#local-data) | [Report](paper-en.md#local-data) |
 | Appendix C. API data and reproducibility | [#api-data](https://dueyama.github.io/llm-rational-players/#api-data) | [Report](paper-en.md#api-data) |
+
+## Reproducibility in vLLM
+
+[Follow-up research report](https://dueyama.github.io/llm-rational-players/reproducibility/) · [Code and data](reproducibility/README.md)
+
+| Result | GitHub Pages | Markdown |
+|:--|:--|:--|
+| Abstract | [#abstract](https://dueyama.github.io/llm-rational-players/reproducibility/#abstract) | [Report](reproducibility/paper-en.md#abstract) |
+| 1. The reproducibility question | [#question](https://dueyama.github.io/llm-rational-players/reproducibility/#question) | [Report](reproducibility/paper-en.md#question) |
+| 1.1 Jan’s questions on X | [#jan-questions](https://dueyama.github.io/llm-rational-players/reproducibility/#jan-questions) | [Report](reproducibility/paper-en.md#jan-questions) |
+| 20B replay: shared openings | [#prefix-replay](https://dueyama.github.io/llm-rational-players/reproducibility/#prefix-replay) | [Report](reproducibility/paper-en.md#prefix-replay) |
+| The example game | [#payoff-table](https://dueyama.github.io/llm-rational-players/reproducibility/#payoff-table) | [Report](reproducibility/paper-en.md#payoff-table) |
+| 2. Five passes over 464 prompts | [#audit](https://dueyama.github.io/llm-rational-players/reproducibility/#audit) | [Report](reproducibility/paper-en.md#audit) |
+| Figure 1. Complete outputs and final letters | [#figure-1](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-1) | [Report](reproducibility/paper-en.md#figure-1) |
+| Within- and between-engine differences | [#paired-outputs](https://dueyama.github.io/llm-rational-players/reproducibility/#paired-outputs) | [Report](reproducibility/paper-en.md#paired-outputs) |
+| 3. Serial order controls | [#mechanism](https://dueyama.github.io/llm-rational-players/reproducibility/#mechanism) | [Report](reproducibility/paper-en.md#mechanism) |
+| Table 1. Raw score differences | [#table-1](https://dueyama.github.io/llm-rational-players/reproducibility/#table-1) | [Report](reproducibility/paper-en.md#table-1) |
+| Table 2. Natural completion | [#table-2](https://dueyama.github.io/llm-rational-players/reproducibility/#table-2) | [Report](reproducibility/paper-en.md#table-2) |
+| 4. Parallel controls | [#controls](https://dueyama.github.io/llm-rational-players/reproducibility/#controls) | [Report](reproducibility/paper-en.md#controls) |
+| Figure 2. Ordering and placement | [#figure-2](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-2) | [Report](reproducibility/paper-en.md#figure-2) |
+| Repeatability by request count | [#parallel-controls](https://dueyama.github.io/llm-rational-players/reproducibility/#parallel-controls) | [Report](reproducibility/paper-en.md#parallel-controls) |
+| Unordered output sets | [#output-sets](https://dueyama.github.io/llm-rational-players/reproducibility/#output-sets) | [Report](reproducibility/paper-en.md#output-sets) |
+| 5. Server restart | [#restart](https://dueyama.github.io/llm-rational-players/reproducibility/#restart) | [Report](reproducibility/paper-en.md#restart) |
+| Position-by-position agreement | [#restart-positions](https://dueyama.github.io/llm-rational-players/reproducibility/#restart-positions) | [Report](reproducibility/paper-en.md#restart-positions) |
+| Figure 3. Eight traces after restart | [#figure-3](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-3) | [Report](reproducibility/paper-en.md#figure-3) |
+| Figure 4. The first differing token | [#figure-4](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-4) | [Report](reproducibility/paper-en.md#figure-4) |
+| 6. Throughput with custom controls | [#cost](https://dueyama.github.io/llm-rational-players/reproducibility/#cost) | [Report](reproducibility/paper-en.md#cost) |
+| Figure 5. Throughput by concurrency | [#figure-5](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-5) | [Report](reproducibility/paper-en.md#figure-5) |
+| Throughput by output budget | [#fixed-length](https://dueyama.github.io/llm-rational-players/reproducibility/#fixed-length) | [Report](reproducibility/paper-en.md#fixed-length) |
+| 7. Batch Invariance | [#batch-invariance](https://dueyama.github.io/llm-rational-players/reproducibility/#batch-invariance) | [Report](reproducibility/paper-en.md#batch-invariance) |
+| Table 3. Serial and parallel agreement | [#table-3](https://dueyama.github.io/llm-rational-players/reproducibility/#table-3) | [Report](reproducibility/paper-en.md#table-3) |
+| 7.3 Fixed-length performance | [#invariance-cost](https://dueyama.github.io/llm-rational-players/reproducibility/#invariance-cost) | [Report](reproducibility/paper-en.md#invariance-cost) |
+| Figure 6. Throughput with Batch Invariance | [#figure-6](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-6) | [Report](reproducibility/paper-en.md#figure-6) |
+| Table 4. Time and throughput | [#table-4](https://dueyama.github.io/llm-rational-players/reproducibility/#table-4) | [Report](reproducibility/paper-en.md#table-4) |
+| 7.4 Time to last response | [#time-to-last](https://dueyama.github.io/llm-rational-players/reproducibility/#time-to-last) | [Report](reproducibility/paper-en.md#time-to-last) |
+| Figure 7. Fixed versus natural lengths | [#figure-7](https://dueyama.github.io/llm-rational-players/reproducibility/#figure-7) | [Report](reproducibility/paper-en.md#figure-7) |
+| 7.5 Immediate answers | [#immediate-bi](https://dueyama.github.io/llm-rational-players/reproducibility/#immediate-bi) | [Report](reproducibility/paper-en.md#immediate-bi) |
+| Table 5. Immediate decisions | [#table-5](https://dueyama.github.io/llm-rational-players/reproducibility/#table-5) | [Report](reproducibility/paper-en.md#table-5) |
+| 8. Discussion | [#discussion](https://dueyama.github.io/llm-rational-players/reproducibility/#discussion) | [Report](reproducibility/paper-en.md#discussion) |
+| 9. Protocol and evidence | [#protocol](https://dueyama.github.io/llm-rational-players/reproducibility/#protocol) | [Report](reproducibility/paper-en.md#protocol) |
+| Input fixtures | [#prompt-settings](https://dueyama.github.io/llm-rational-players/reproducibility/#prompt-settings) | [Report](reproducibility/paper-en.md#prompt-settings) |
+| References | [#references](https://dueyama.github.io/llm-rational-players/reproducibility/#references) | [Report](reproducibility/paper-en.md#references) |

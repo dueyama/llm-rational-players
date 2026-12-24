@@ -1,0 +1,4 @@
+run,flag,version,revision,dtype,quantization,graph,attention,moe
+on,1,0.35.0,b5c939de8f754692c1647ca79fbf85e8c1e70f8a,torch.bfloat16,gpt_oss_mxfp4,FULL_DECODE_ONLY,TRITON_ATTN,HummingIndexedExperts
+off,0,0.35.0,b5c939de8f754692c1647ca79fbf85e8c1e70f8a,torch.bfloat16,gpt_oss_mxfp4,FULL_DECODE_ONLY,FLASHINFER,MarlinExperts
+restart,1,0.35.0,b5c939de8f754692c1647ca79fbf85e8c1e70f8a,torch.bfloat16,gpt_oss_mxfp4,FULL_DECODE_ONLY,TRITON_ATTN,HummingIndexedExperts

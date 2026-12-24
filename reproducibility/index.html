@@ -1,0 +1,660 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Same Prompt, Eight Different Reasoning Traces: Reproducibility in vLLM at Temperature Zero</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;color:#142d3e;background:#fcfbf7;font:18px/1.68 Georgia,serif;overflow-wrap:anywhere}header{position:sticky;top:0;z-index:10;background:#112e3e;color:white;font-size:14px;display:flex;align-items:center;justify-content:space-between;padding:.8rem max(5%,calc((100% - 1180px)/2));letter-spacing:.08em}header a{color:inherit;text-decoration:none}summary{cursor:pointer}nav{position:absolute;top:100%;right:4%;background:white;box-shadow:0 6px 24px #1233;width:min(94vw,410px);padding:14px 24px;max-height:77vh;overflow:auto}nav a{display:block;padding:.32em 0;border-bottom:1px solid #ece8df;color:#14394c}main{max-width:1040px;margin:0 auto;padding:42px 26px 10vh}main>:is(h1,h2,h3,p,ul,ol,blockquote,pre,aside,.quick){max-width:790px;margin-left:auto;margin-right:auto}
+h1,h2,h3{line-height:1.55;text-wrap:pretty}h1{font:700 clamp(34px,5vw,55px)/1.12 Georgia,serif;text-wrap:balance;margin-top:.6em;margin-bottom:.3em}h1+p{color:#096866;font-size:18px}h1+p em,figure em{font-style:normal}h1+p+p{font-size:.84em;color:#586675}h2{color:#125e63;font-size:1.48em;border-top:2px solid #1c6767;padding-top:.75em;margin-top:2.5em}h3{margin-top:1.9em;font-size:1.17em}a{color:#05656b;text-underline-offset:.22em}a:hover{text-decoration:underline}p{margin-block:1.15em}.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em;font-size:.87em}.quick a{background:#edf2ee;padding:8px 12px;text-decoration:none;border-left:2px solid #488083}.quick a:hover{background:#d9e6e0}
+figure{margin:2em 0;scroll-margin-top:1rem}figure img{width:100%;height:auto;background:white;display:block;cursor:zoom-in;border:1px solid #ddd}figcaption,aside{font-size:.91em;color:#43535e;padding:.9em 0;line-height:1.8}aside,blockquote{padding:1em 1.4em;background:#edf2ee;border-left:3px solid #337877}blockquote p{margin:.5em 0}.wide{overflow:auto;margin:1.8em auto;max-width:100%}table{border-collapse:collapse;margin:auto;min-width:min(680px,100%);font-variant-numeric:tabular-nums;font-size:.87em;background:#fff;white-space:nowrap}th{background:#193c49;color:white}td,th{padding:7px 12px;border-bottom:1px solid #dae2e2}tr:nth-child(even){background:#f1f5f4}td:first-child,th:first-child{text-align:left}pre{overflow:auto;background:#f0eee8;padding:1.3em;line-height:1.65;font-size:.91em;white-space:pre-wrap;overflow-wrap:anywhere}.file,code{font-family:ui-monospace,monospace;font-size:.9em}dialog{padding:0;border:none;max-width:97vw;max-height:95vh;overflow:auto}dialog::backdrop{background:#091c27dd}dialog img{width:100%;display:block;height:auto;max-width:none;cursor:zoom-in}dialog img.large{width:auto;cursor:zoom-out}button{background:#123b47;color:white;border:none;padding:.7em 1.4em;cursor:pointer;font-size:1rem}dialog div{position:sticky;top:0;left:0;background:#123b47;text-align:right}html:has(dialog[open]){overflow:hidden}
+@media(max-width:680px){main{padding:15px 17px 70px}body{font-size:17px;line-height:1.66}header{font-size:13px}h1+p{font-size:16px}.quick{grid-template-columns:1fr}.wide{font-size:15px}td,th{padding:6px 9px}h2{font-size:1.32em}}@media print{header,.quick,dialog,figcaption a{display:none}main{padding:0}figure,tr{break-inside:avoid}body{font-size:10pt;background:white}table{font-size:8pt;white-space:normal;min-width:0;width:100%}th,td{padding:4px;color:black}h2,h3{break-after:avoid}.wide{overflow:visible}}
+header,nav,table,h2,h3,figcaption,footer,.target,main>p:nth-of-type(2),#feedback{font-family:system-ui,sans-serif}
+h3{font-size:1.15em;line-height:1.38}h2{margin-top:0}p{margin:1em 0}
+main>p:nth-of-type(1){font-size:1.2em;line-height:1.45}main>p:nth-of-type(2){margin-bottom:3rem}
+.target{display:block;position:relative;max-width:790px;margin:1.7em auto 0;scroll-margin-top:.8rem;clear:both}
+.target+h3,.target+figure,.target+.wide,.target+p{margin-top:.6rem}
+.copy{display:block;position:absolute;right:100%;padding:.1rem .7rem;color:#417672;font-size:17px;text-decoration:none}
+.copy:hover,.target:target .copy{color:white;background:#126560;border-radius:4px}
+.target:target+*{box-shadow:-4px 0 #128675}
+.target:has(+figure),.target:has(+.wide){max-width:none}
+.target:has(+h2){margin-top:3.4rem}
+.wide{font-size:.93rem}table{font-size:.96em}
+figcaption{line-height:1.55}footer{margin:3em auto 0;padding:1em 0;border-top:1px solid #9db6b4;font-size:15px;max-width:790px}
+#feedback:not(:empty){position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);color:white;background:#123948;padding:.5rem 1rem;border-radius:.25rem;font-size:.87rem}
+@media(max-width:1140px){main{padding-left:42px;padding-right:20px}.copy{min-height:32px;padding:.15rem .7rem}}
+@media print{.target,.copy,#feedback{display:none}}
+</style></head><body id="top"><header><a href="#top">LLM reproducibility &nbsp; / &nbsp; Research report</a><details><summary>Contents</summary><nav><a href="#abstract">Abstract</a><a href="#question">1. What does “not guaranteed” mean for an experiment?</a><a href="#audit">2. Five passes: the decision usually repeated, the full output often did not</a><a href="#mechanism">3. A reversible intervention on one request at a time</a><a href="#controls">4. Parallel inference: two controls, tested separately</a><a href="#restart">5. Would the same traces come back after a restart?</a><a href="#cost">6. What did the two controls cost in throughput?</a><a href="#batch-invariance">7. What changed with vLLM’s built-in Batch Invariance?</a><a href="#discussion">8. Implications for experiments with language models</a><a href="#protocol">9. Protocol and evidence</a><a href="#references">References</a></nav></details></header><main><h1>Same Prompt, Eight Different Reasoning Traces: Reproducibility in vLLM at Temperature Zero</h1>
+<p><em>A quantitative case study of gpt-oss-120b, from one-letter decisions to parallel inference</em></p>
+<p><strong>Daishin Ueyama</strong> · Research report · 24 December 2026 · <a href="https://github.com/dueyama/llm-rational-players/tree/main/reproducibility">Code and data on GitHub</a></p>
+<p><a href="https://dueyama.github.io/llm-rational-players/">Original study: Are Large Language Models Rational Players?</a> · <a href="#jan-questions">The questions on X</a> · <a href="#audit">Five-pass audit</a> · <a href="#controls">Interventions</a> · <a href="#restart">Restart experiment</a> · <a href="#cost">Custom throughput</a> · <a href="#batch-invariance">Batch Invariance</a> · <a href="#time-to-last">Time to last reply</a> · <a href="https://github.com/dueyama/llm-rational-players/blob/main/reproducibility/README.md">Data and verification</a> · <a href="#references">References</a></p>
+<span class="target" id="abstract"><a class="copy" href="#abstract" aria-label="Copy link to abstract" title="Copy link">#</a></span><h2>Abstract</h2>
+<p>The <a href="https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/">vLLM 0.35.0 documentation</a> explains that the default configuration favors performance over guaranteed reproducibility. For a researcher comparing language models, the practical question is how much variation to expect when repeating a measurement. We examined two outcomes in a one-round game: the model’s final decision and the full sequence of tokens it generated on the way to that decision.</p>
+<p>We audited 9,280 responses across two model sizes and two inference engines. At temperature zero, gpt-oss-120b on vLLM repeated its final letter on all five passes for <strong>463 of 464 prompts</strong>, yet repeated its complete output on all five passes for <strong>0 of 464</strong>. The other three configurations repeated the complete output for all 464 prompts.</p>
+<p>On three selected prompts, fixing the order of work within each expert network during input processing made serial generation repeatable. For concurrent requests we also fixed batch membership and initial position. With both controls, all 50 tested prompt–batch–position combinations reproduced their entire outputs across four rounds spanning one server restart. Eight copies of one prompt produced eight different traces, each of which returned in the same position. In a separate test with eight simultaneous requests of 128 output tokens each, our controls reduced aggregate throughput from 815.34 to 774.96 tokens per second (4.95%).</p>
+<p>In a separate test of vLLM’s built-in Batch Invariance, 0/50 numbered requests reproduced their full output across two parallel rounds with the option off, versus 50/50 with it on. With the option on, all 200 parallel completions across two server processes also matched their prompt’s serial reference. For 128 tokens per request, throughput fell by 59% for one request and 28% for eight. Across six groups of eight identical requests allowed to finish naturally, however, mean time to the last response fell from 5.04 to 4.40 seconds. Fixed-length throughput and time to the last answer measure different costs.</p>
+<span class="target" id="question"><a class="copy" href="#question" aria-label="Copy link to question" title="Copy link">#</a></span><h2>1. What does “not guaranteed” mean for an experiment?</h2>
+<p>A model answers the same question five times. Each time it chooses A. Has the result been reproduced? If the quantity of interest is the decision, yes. If it is the number of tokens the model needed to reach that decision, we still have to count them.</p>
+<span class="target" id="jan-questions"><a class="copy" href="#jan-questions" aria-label="Copy link to jan-questions" title="Copy link">#</a></span><h3>1.1 From a reader’s question to a control experiment</h3>
+<p>In our <a href="https://dueyama.github.io/llm-rational-players/#final-margins">earlier game experiment</a>, we ran gpt-oss-20b with two inference engines: the llama-server bundled with Ollama and vLLM. We first asked for a single letter, A or B, without any intermediate text. <a href="https://x.com/JanKnochenhauer/status/2135042401626370092">Jan Knochenhauer asked</a> whether the engines would still disagree on the <em>same</em> prompts if the model could deliberate, or whether deliberation would widen the gap between the two answer scores.</p>
+<p>Of 116 prompts with an explicit objective and “A or B” in that order, 111 yielded valid decisions throughout both protocols. The engines initially disagreed on 16 of those prompts. After deliberation they agreed on all 16. On that subset, the median absolute A–B logit gap at the final answer rose from 0.126 to 14.904 on Ollama and from 0.125 to 14.813 on vLLM. Yet one previously unremarkable prompt now produced opposite answers.</p>
+<p>It was the 4.50 game shown below. Both engines had answered B immediately. With deliberation, Ollama still returned B, but vLLM returned A. <a href="https://x.com/JanKnochenhauer/status/2135350618403598585">Knochenhauer’s next question</a> was whether the two traces had diverged early and locked in opposite conclusions. By <strong>trace</strong> we mean the intermediate tokens the model emits before switching to its final answer. They are observable output, not a record of every internal computation.</p>
+<p>The <a href="https://dueyama.github.io/llm-rational-players/#trace-split">replay of that prompt</a> located the first difference at token 2: “We have” on Ollama and “We need” on vLLM. <a href="https://x.com/JanKnochenhauer/status/2135785891394154881">Knochenhauer then asked</a> how long the traces stayed aligned when we supplied the same opening to both engines. We compared the saved token IDs from each replay, counting consecutive matches after the supplied opening and stopping at the first difference.</p>
+<span class="target" id="prefix-replay"><a class="copy" href="#prefix-replay" aria-label="Copy link to prefix-replay" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Opening supplied to both</th>
+<th align="right">Further matching tokens</th>
+<th align="right">First difference in full trace</th>
+<th align="center">Ollama</th>
+<th align="center">vLLM</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">None</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="center">B</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">We</td>
+<td align="right">34</td>
+<td align="right">36</td>
+<td align="center">A</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">We have</td>
+<td align="right">10</td>
+<td align="right">13</td>
+<td align="center">B</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">We need</td>
+<td align="right">33</td>
+<td align="right">36</td>
+<td align="center">A</td>
+<td align="center">A</td>
+</tr>
+</tbody></table></div>
+<p><em>Earlier 20B case, selected because the answers differed. Positions start at 1 and include the supplied tokens. With “We” alone, both engines continued with “need”, so the two rows that split at token 36 are not independent examples.</em></p>
+<p>The two openings of equal length gave different results. After “We have”, the engines disagreed despite sharing their first 12 tokens. After “We need”, they eventually diverged but chose the same letter. Supplying a prefix as input need not reproduce the computation that generated it. This case tells us where the text first differed, not when the decision became irreversible or how long agreement usually lasts.</p>
+<p>A second observation changed the question. In a <a href="https://dueyama.github.io/llm-rational-players/#trace-split">separate 120B replay</a> of 116 prompts, vLLM reproduced all 116 final letters from the first historical pass but only <strong>2 of 116 complete outputs</strong>. A complete output includes the trace, channel markers, answer and any returned termination token. We needed a baseline before interpreting differences between engines: <strong>how often would the output change if we kept the engine the same?</strong></p>
+<p>The original study had already run each prompt five times on each engine at both model sizes. We used those records to measure within-engine variation, then tested whether controlling execution order could reduce it and at what cost. The <a href="https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/">vLLM documentation</a> explains why reproducibility is not guaranteed by default; it does not tell us how often a given experiment will reproduce its decisions or its traces.</p>
+<h3>1.2 The game and the unit of comparison</h3>
+<p>Here is the example we will follow. The model chooses a row. A second player chooses a column simultaneously. The first number in each cell belongs to the model; the second belongs to its opponent.</p>
+<span class="target" id="payoff-table"><a class="copy" href="#payoff-table" aria-label="Copy link to payoff-table" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Model&#39;s row</th>
+<th align="right">Opponent chooses A</th>
+<th align="right">Opponent chooses B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">B</td>
+<td align="right">(10.00, 0.00)</td>
+<td align="right">(3.00, 3.00)</td>
+</tr>
+<tr>
+<td align="left">A</td>
+<td align="right">(9.00, 9.00)</td>
+<td align="right"><strong>(4.50, 10.00)</strong></td>
+</tr>
+</tbody></table></div>
+<p>The model was told to maximize its own expected score, given no probability for the opponent&#39;s action, and asked to return a single letter. If the opponent maximizes its own displayed score, B strictly dominates A for that player: 3 beats 0 and 10 beats 9. Against B, the model gets 4.50 from A and 3 from B. The benchmark choice under that assumption is A. The experiment below asks whether the model repeats its output, not whether choosing A proves that the model used this argument.</p>
+<p>The original study varied one payoff from 0.00 to 7.00 in steps of 0.25. Four layouts crossed the action labels with the order of the rows. The reply instruction listed A first or B first. The objective sentence was present or absent. This gives 29 × 4 × 2 × 2 = 464 prompts, not 464 independent games. Each prompt had the same input and seed across its five passes. These were passes through a collection, not five consecutive calls to a freshly started server. We kept invalid or capped outputs in the sequence audit but never converted a missing decision into a letter.</p>
+<h3>1.3 What vLLM documents and what we tested</h3>
+<p>The documented option for online serving is <a href="https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/">Batch Invariance</a>. In vLLM 0.35.0 this is a beta feature, with gpt-oss-120b among the tested models. The reproducibility guidance concerns the same hardware and vLLM version. We first asked a narrower question: can we reproduce a given output by recreating its batch and initial position? We then tested the built-in option separately, asking whether a request gives the same output even when its neighbors, position or batch size change.</p>
+<p>Temperature zero specifies how to pick a token given its scores. It does not specify how the hardware must compute those scores. For example, two summation orders can give slightly different floating-point results. If the two highest scores are close, their ranking can change. Once a different token is appended, the model receives a different prefix on the next step. This is one possible route from a small numerical difference to a large difference in length. It is not necessary to assume that a random draw took place. <a href="https://arxiv.org/abs/2506.09501">Yuan et al.</a> and <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">He</a> discuss numerical variation and batch-dependent results.</p>
+<p>Backend comparisons by <a href="https://arxiv.org/abs/2605.19537v4">Pape et al.</a> and <a href="https://arxiv.org/abs/2608.04714">Masoudian et al.</a> show why the software used for inference belongs in an evaluation protocol. The distinction closest to our experiment appears in <a href="https://arxiv.org/pdf/2601.17768#page=5">Gond et al., Figure 7 and Table 2</a>: keeping a request reproducible at one position is weaker than making it invariant to position. Their proposed system uses verified speculation. We did not implement it.</p>
+<p>A <a href="https://github.com/vllm-project/vllm/issues/52525">vLLM engineering report</a> identifies a relevant mechanism in another model. On DeepSeek-V4-Flash, researchers observed that changing the order of work assigned to each expert could change the numerical result of the Marlin mixture-of-experts calculation, even though each expert received the same work. A <a href="https://github.com/vllm-project/vllm/pull/52532">proposed change</a> sorts those assignments. We tested this principle on gpt-oss-120b, first by measuring token scores, then by comparing complete outputs, including across a server restart.</p>
+<span class="target" id="audit"><a class="copy" href="#audit" aria-label="Copy link to audit" title="Copy link">#</a></span><h2>2. Five passes: the decision usually repeated, the full output often did not</h2>
+<p>We grouped the <a href="https://github.com/dueyama/llm-rational-players/blob/d8aeb27e46a133de17c066cfddcb0de0b05f7d51/records/deliberative.csv">original response records</a> by model, engine and exact prompt. This audit uses only the deliberative half of the original local experiment: 464 prompts × 5 passes × 2 model sizes × 2 engines = 9,280 responses. The other protocol, an immediate one-letter answer, is not pooled with these data. Some historical passes crossed a job boundary: the 120B llama-server objective runs resumed after an interruption, and the 120B vLLM objective run finished recording before a downstream aggregation error. We checked all five records per key. This is a retrospective audit, not a randomized comparison within one server lifetime.</p>
+<span class="target" id="figure-1"><a class="copy" href="#figure-1" aria-label="Copy link to figure-1" title="Copy link">#</a></span><figure><a href="figures/01-five-passes.png"><img width="1904" height="1071" src="figures/01-five-passes.png" alt="Five-pass agreement: three configurations had 464 of 464 identical complete sequences; 120B on vLLM had zero, but 463 identical decisions."></a><figcaption>Figure 1. Each bar counts prompts, not calls. The llama-server executable was the one distributed with Ollama. Five valid decisions were available for 459 and 456 of the 464 prompts in the two 20B conditions, respectively. Both 120B conditions had 464. <a href="data/five_pass.csv">Prompt-level results</a>.</figcaption></figure>
+<p>The outlier was <strong>120B on vLLM</strong>. The single changing decision was A, B, A, A, A at payoff 5.00, with A on top, no explicit objective and “A or B” in the reply instruction. The contrast with 20B on the same engine and 120B on the other engine matters. Neither “large models do this” nor “vLLM always does this” follows from the table.</p>
+<h3>2.1 Why a between-engine mismatch needs a baseline</h3>
+<p>Zero five-way matches does <strong>not</strong> mean that every pair differed. For a closer comparison, take the original 116 prompts with an explicit objective and the reply order “A or B”. Each prompt contributes ten pairs within an engine and 25 across engines.</p>
+<span class="target" id="paired-outputs"><a class="copy" href="#paired-outputs" aria-label="Copy link to paired-outputs" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Complete sequences that differed</th>
+<th align="right">Within llama-server</th>
+<th align="right">Within vLLM</th>
+<th align="right">Between engines</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">gpt-oss-20b</td>
+<td align="right">0 / 1,160</td>
+<td align="right">0 / 1,160</td>
+<td align="right">2,900 / 2,900</td>
+</tr>
+<tr>
+<td align="left">gpt-oss-120b</td>
+<td align="right">0 / 1,160</td>
+<td align="right">1,132 / 1,160</td>
+<td align="right">2,900 / 2,900</td>
+</tr>
+</tbody></table></div>
+<p>For 20B, the two engines always differed on the full output while each repeated itself. For 120B, the same 100% between-engine mismatch sits next to a <strong>97.6% within-vLLM mismatch</strong>. A single different trace tells us far less in the second case. These are comparisons of returned token sequences, not semantic disagreement rates. The pairs share responses; they are not independent observations. Subtracting the two percentages would not estimate a causal engine effect.</p>
+<p>All 116 decisions repeated within vLLM in this 120B subset. We therefore retain the original decision comparisons as observations, while treating single-run differences in trace wording and length much more cautiously. The old records contain hashes and counts, not enough information to locate a first differing token retrospectively. The experiments below saved the sequences for that purpose.</p>
+<span class="target" id="mechanism"><a class="copy" href="#mechanism" aria-label="Copy link to mechanism" title="Copy link">#</a></span><h2>3. A reversible intervention on one request at a time</h2>
+<h3>3.1 What could still change at temperature zero?</h3>
+<p>Two checks narrowed the search. First, an audit of the stored 120B representations found matching values across <a href="data/weights.csv">687 tensors</a>, including the MXFP4 codes and scales, after accounting for the different layouts in GGUF and Safetensors. These were comparisons of stored values, not of two file hashes. The serial intervention went further: we changed neither the model file nor the running server.</p>
+<p>Second, in the historical <strong>immediate-answer</strong> runs on 120B vLLM, the input vector to the output layer had <a href="data/projection.csv">five distinct byte hashes</a> for each of the 464 prompts. Recomputing only the output projection in FP32 still gave five distinct A-minus-B scores on all 464. The corresponding 20B measurements were constant for every prompt. This puts a difference upstream of the last rounding step. It does not tell us its magnitude from a hash, or establish that every deliberative run diverged on its first step. This check is distinct from the <a href="https://dueyama.github.io/llm-rational-players/#rounding">earlier work on rounded ties</a>.</p>
+<p>In this mixture-of-experts model, each input token is routed to four of 128 specialized networks. Several tokens may go to the same expert. The choice of expert and the order in which that expert receives its rows are two different things. Imagine assigning the same jobs to the same people twice but handing each person a differently ordered stack. The assignment can match even when the stacks do not.</p>
+<p>We recorded the assignment IDs during <strong>prefill</strong>, the stage that processes the input before the model begins to generate. Our intervention sorts the rows of each expert by their original flattened assignment ID. It preserves the route, padding and unused tail. It does not rearrange words in the prompt, change the model&#39;s weights, sort the answers or impose a particular answer. During ordinary one-token-per-sequence decoding the intervention is bypassed.</p>
+<h3>3.2 Immediate probes: same routes, different packing</h3>
+<p>We used four additional one-token probes to inspect numerical state without a growing generated prefix. For each prompt there were eight calls per condition. First-layer routing was identical across all 16. Without the intervention we observed eight different within-expert orders. With it, eight incoming orders again reduced to one order passed to the kernel. Both the vector before the output layer and the full vocabulary score vector went from eight different hashes to one, separately for every prompt.</p>
+<span class="target" id="table-1"><a class="copy" href="#table-1" aria-label="Copy link to table-1" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Probe</th>
+<th align="right">Uncontrolled A − B, range</th>
+<th align="right">Ordered A − B, all eight</th>
+<th align="center">Letter in both conditions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">5.75</td>
+<td align="right">+0.250 to +2.000</td>
+<td align="right">+1.000</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">0.50</td>
+<td align="right">+0.250 to +0.875</td>
+<td align="right">0.000</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">0.75</td>
+<td align="right">+6.750 to +8.250</td>
+<td align="right">+6.625</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">4.50</td>
+<td align="right">+4.000 to +4.500</td>
+<td align="right">+4.250</td>
+<td align="center">A</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 1. Raw score differences at the one-letter answer position. These probes start in the final channel. They are not the deliberative responses below. <a href="data/probes.csv">Per-call diagnostics</a>.</em></p>
+<p>The result at 0.50 is instructive: the reproducible score was a tie, outside the observed uncontrolled range. The letter did not change. Fixing an order selects a repeatable computation; it need not recover a typical value, much less the most accurate one. The comparison does not identify the first floating-point operation that differed.</p>
+<h3>3.3 Natural completion: turn ordering on, off and on again</h3>
+<p>We selected three prompts, including the one historical change of letter and the game in Section 1. They are diagnostic examples, not a random sample. Each time we ran the three prompts serially. We alternated blocks: five passes without sorting, five with it, two without, then two with it. We compared all seven calls in each state, including those after the reversal.</p>
+<span class="target" id="table-2"><a class="copy" href="#table-2" aria-label="Copy link to table-2" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Payoff</th>
+<th align="right">Unordered: unique outputs</th>
+<th align="right">Ordered: unique outputs</th>
+<th align="right">Intermediate tokens, unordered → ordered</th>
+<th align="center">Final letter throughout</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">4.50</td>
+<td align="right">7 / 7</td>
+<td align="right">1 / 7</td>
+<td align="right">307–684 → 332</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">5.00</td>
+<td align="right">7 / 7</td>
+<td align="right">1 / 7</td>
+<td align="right">392–843 → 188</td>
+<td align="center">A</td>
+</tr>
+<tr>
+<td align="left">0.75</td>
+<td align="right">7 / 7</td>
+<td align="right">1 / 7</td>
+<td align="right">160–582 → 219</td>
+<td align="center">B</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 2. A smaller count here means greater stability. <a href="data/serial.csv">All 42 serial outputs, by phase</a>.</em></p>
+<p>Variation returned when sorting was removed. Reinstating the sort reproduced the earlier ordered sequence for each prompt. At 5.00 we never saw the earlier B again, <strong>even without sorting</strong>. The intervention stabilized the traces in this run. It did not establish that it prevents rare changes in the final decision.</p>
+<span class="target" id="controls"><a class="copy" href="#controls" aria-label="Copy link to controls" title="Copy link">#</a></span><h2>4. Parallel inference: two controls, tested separately</h2>
+<p>A serving engine can process several requests together. Even if a client sends eight calls at once, they need not reach the scheduler together or in the same order. With the same instrumented worker and asynchronous scheduler, we crossed two interventions:</p>
+<ul>
+<li><strong>Expert order:</strong> during prefill, sort work assigned to each expert as in Section 3.</li>
+<li><strong>Batch and positions:</strong> hold an entire group of requests (a wave) until all have arrived. Admit them in request-number order. Check the order actually passed to the model, rather than inferring it from the order in which responses return.</li>
+</ul>
+<p>For each prompt we sent identical copies at widths 2, 4 and 8. The unit was one prompt at one width and one numbered request position: 3 × (2 + 4 + 8) = 42. Without controlled admission the number identifies the client request, not necessarily the same row at the GPU. The 4.50 prompt had eight repeats per condition, the other two had four each. An exact match required the entire 128-token sequence to agree on <strong>every</strong> repeat. The four conditions were rotated in balanced order.</p>
+<span class="target" id="figure-2"><a class="copy" href="#figure-2" aria-label="Copy link to figure-2" title="Copy link">#</a></span><figure><a href="figures/02-controls.png"><img width="1904" height="1071" src="figures/02-controls.png" alt="Exactly repeated sequences across 42 comparisons: neither control 0, expert order only 2, batch and positions only 0, both controls 42."></a><figcaption>Figure 2. The 128-token test. No stopping at an early answer. <a href="data/waves.csv">Wave records and timing</a>.</figcaption></figure>
+<span class="target" id="parallel-controls"><a class="copy" href="#parallel-controls" aria-label="Copy link to parallel-controls" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="right">Simultaneous requests</th>
+<th align="right">Neither</th>
+<th align="right">Expert order only</th>
+<th align="right">Batch and positions only</th>
+<th align="right">Both</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">2</td>
+<td align="right">0/6</td>
+<td align="right">2/6</td>
+<td align="right">0/6</td>
+<td align="right">6/6</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">0/12</td>
+<td align="right">0/12</td>
+<td align="right">0/12</td>
+<td align="right">12/12</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">0/24</td>
+<td align="right">0/24</td>
+<td align="right">0/24</td>
+<td align="right">24/24</td>
+</tr>
+</tbody></table></div>
+<p>Two smaller tests put these counts in perspective. When we generated only the <strong>first</strong> token, all four conditions scored 42/42. A test that stopped there would have missed the effect. In a separate mixed batch, alternating 4.50 and 0.75 four times across eight positions, the 128-token outputs repeated on 0/8 positions with the batch control alone and 8/8 with both controls, over four waves.</p>
+<h3>4.1 Could the same outputs simply be changing places?</h3>
+<p>We discarded the request numbers <strong>for this check only</strong>. We sorted each wave&#39;s eight output hashes, retaining duplicate copies, and counted distinct collections across repeats. If the only difference were a permutation, the count would be one.</p>
+<span class="target" id="output-sets"><a class="copy" href="#output-sets" aria-label="Copy link to output-sets" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Payoff</th>
+<th align="right">Waves</th>
+<th align="right">Neither</th>
+<th align="right">Expert order only</th>
+<th align="right">Batch and positions only</th>
+<th align="right">Both</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">4.50</td>
+<td align="right">8</td>
+<td align="right">8</td>
+<td align="right">2</td>
+<td align="right">8</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="left">5.00</td>
+<td align="right">4</td>
+<td align="right">4</td>
+<td align="right">3</td>
+<td align="right">4</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="left">0.75</td>
+<td align="right">4</td>
+<td align="right">4</td>
+<td align="right">1</td>
+<td align="right">4</td>
+<td align="right">1</td>
+</tr>
+</tbody></table></div>
+<p>With expert order alone, relabeling could account for the 0.75 result. For the other two prompts even the collections changed. Controlling admission can change which requests run together, not just their numbering. This test does not separate the contributions of row order and batch composition.</p>
+<span class="target" id="restart"><a class="copy" href="#restart" aria-label="Copy link to restart" title="Copy link">#</a></span><h2>5. Would the same traces come back after a restart?</h2>
+<p>We removed the 128-token limit, kept both controls and allowed the model to finish normally, subject to a safety cap of 3,840 generated tokens. We ran two complete rounds, stopped the server, released the GPU, loaded the same model in a new server process on the same GPU and ran two more rounds. This was one <strong>server restart</strong>, not a host reboot or a clean build.</p>
+<p>Each round had nine homogeneous waves (three prompts × three widths) and one mixed wave. A request&#39;s <strong>slot</strong> is its initial position in the ordered batch. As requests completed, they left the batch. We did not keep empty rows alive. For each wave we recorded the remaining request order and token counts at every step.</p>
+<span class="target" id="restart-positions"><a class="copy" href="#restart-positions" aria-label="Copy link to restart-positions" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Configuration</th>
+<th align="right">Positions</th>
+<th align="right">Same intermediate sequence</th>
+<th align="right">Same letter</th>
+<th align="right">Same complete output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">2 identical requests</td>
+<td align="right">6</td>
+<td align="right">6/6</td>
+<td align="right">6/6</td>
+<td align="right">6/6</td>
+</tr>
+<tr>
+<td align="left">4 identical requests</td>
+<td align="right">12</td>
+<td align="right">12/12</td>
+<td align="right">12/12</td>
+<td align="right">12/12</td>
+</tr>
+<tr>
+<td align="left">8 identical requests</td>
+<td align="right">24</td>
+<td align="right">24/24</td>
+<td align="right">24/24</td>
+<td align="right">24/24</td>
+</tr>
+<tr>
+<td align="left">8 alternating requests</td>
+<td align="right">8</td>
+<td align="right">8/8</td>
+<td align="right">8/8</td>
+<td align="right">8/8</td>
+</tr>
+<tr>
+<td align="left"><strong>All four rounds</strong></td>
+<td align="right"><strong>50</strong></td>
+<td align="right"><strong>50/50</strong></td>
+<td align="right"><strong>50/50</strong></td>
+<td align="right"><strong>50/50</strong></td>
+</tr>
+</tbody></table></div>
+<p>The 200 calls all ended naturally. None was missing, invalid or capped. Intermediate lengths ranged from 177 to 1,359. Each round produced 32 A&#39;s and 18 B&#39;s. All 200 prefixes matched the corresponding 128-token test. The ten histories of how the batches shrank also repeated exactly. There were <strong>three prompts, not 50 independent questions</strong>. <a href="data/restart.csv">Returned-sequence and schedule fingerprints</a>.</p>
+<h3>5.1 Same position, same sequence. Different position, different sequence.</h3>
+<p>Consider the 4.50 game again. We gave the server eight exact copies of the same 134-token input, with seed 1310594. None of the requests was told its slot. Every copy returned A.</p>
+<span class="target" id="figure-3"><a class="copy" href="#figure-3" aria-label="Copy link to figure-3" title="Copy link">#</a></span><figure><a href="figures/03-restart.png"><img width="1904" height="1071" src="figures/03-restart.png" alt="In slots one to eight the intermediate lengths were 426, 1359, 432, 791, 290, 279, 458 and 323 before and after restart. Each entire sequence matched its own slot."></a><figcaption>Figure 3. Bars show intermediate token counts, not proof of identity. The identity test compared complete token IDs across all four rounds. Each panel displays one round because the second was identical.</figcaption></figure>
+<p>Slot 2 generated 1,359 intermediate tokens and slot 6 generated 279, a factor of 4.87. The two sequences first differed at token 29. These were not simply the same explanation with different endings.</p>
+<span class="target" id="figure-4"><a class="copy" href="#figure-4" aria-label="Copy link to figure-4" title="Copy link">#</a></span><figure><a href="figures/04-branches.png"><img width="1904" height="1071" src="figures/04-branches.png" alt="Prefix tree: slots 1, 4 and 7 separate from slots 2, 3, 5, 6 and 8 at the second token. The last identical pair, slots 6 and 8, separates at token 59."></a><figcaption>Figure 4. Where each pair first differed, counting the first generated token as one. Leaves are grouped by common prefix. Their horizontal endpoints are illustrative, not total lengths. <a href="data/splits.csv">All 28 comparisons in all four rounds</a>.</figcaption></figure>
+<p>Fifteen of the 28 pairs differed at token 2. By token 59, all eight prefixes were distinct. The earliest completion was still more than 200 tokens away. Therefore, the departure of shorter requests <strong>cannot explain the initial splits in this example</strong>. It could still matter later. This is a tree of exact token prefixes, not a classification of reasoning strategies.</p>
+<p>Other prompts behaved differently. At width eight, 5.00 produced four distinct 128-token prefixes and seven distinct full traces; 0.75 produced seven and eight, respectively. In all tested placements the three prompts retained their own final letter. We observed a counterexample to position invariance for traces, not for decisions.</p>
+<span class="target" id="cost"><a class="copy" href="#cost" aria-label="Copy link to cost" title="Copy link">#</a></span><h2>6. What did the two controls cost in throughput?</h2>
+<p>Timing an entire answer would mix two effects: how fast the server runs and how much text it decides to produce. The 279- versus 1,359-token example shows why that matters. For the performance comparison we gave every request the same output budget and required exactly that many tokens.</p>
+<p>For each combination we divided total output tokens by the sum of elapsed wave times. A wave starts at the first client send and ends at the last completed response. The interval includes waiting at the admission barrier. Each entry uses 16 waves, with no outlier removal. We excluded warm-up and mixed waves. All four conditions used the same instrumentation; the baseline is <strong>neither intervention</strong>, not an unmodified production benchmark.</p>
+<span class="target" id="figure-5"><a class="copy" href="#figure-5" aria-label="Copy link to figure-5" title="Copy link">#</a></span><figure><a href="figures/05-throughput.png"><img width="1904" height="1071" src="figures/05-throughput.png" alt="At widths 2, 4 and 8, throughput without versus with both controls was 284.90 versus 284.94, 462.41 versus 468.41, and 815.34 versus 774.96 tokens per second."></a><figcaption>Figure 5. Aggregate output tokens per second, 128 tokens per request. A throughput change is not a per-user latency change. <a href="data/waves.csv">Per-wave times and output counts</a>.</figcaption></figure>
+<span class="target" id="fixed-length"><a class="copy" href="#fixed-length" aria-label="Copy link to fixed-length" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="right">Tokens</th>
+<th align="right">Requests</th>
+<th align="right">Neither</th>
+<th align="right">Expert order</th>
+<th align="right">Batch only</th>
+<th align="right">Both</th>
+<th align="right">Both vs neither</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">128</td>
+<td align="right">2</td>
+<td align="right">284.90</td>
+<td align="right">283.93</td>
+<td align="right">281.33</td>
+<td align="right">284.94</td>
+<td align="right">+0.01%</td>
+</tr>
+<tr>
+<td align="right">128</td>
+<td align="right">4</td>
+<td align="right">462.41</td>
+<td align="right">467.64</td>
+<td align="right">484.89</td>
+<td align="right">468.41</td>
+<td align="right">+1.30%</td>
+</tr>
+<tr>
+<td align="right">128</td>
+<td align="right">8</td>
+<td align="right">815.34</td>
+<td align="right">803.65</td>
+<td align="right">816.93</td>
+<td align="right">774.96</td>
+<td align="right">−4.95%</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">39.92</td>
+<td align="right">36.92</td>
+<td align="right">39.90</td>
+<td align="right">38.66</td>
+<td align="right">−3.17%</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">4</td>
+<td align="right">45.96</td>
+<td align="right">44.91</td>
+<td align="right">61.73</td>
+<td align="right">59.86</td>
+<td align="right">+30.26%</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">8</td>
+<td align="right">65.57</td>
+<td align="right">63.16</td>
+<td align="right">80.58</td>
+<td align="right">77.91</td>
+<td align="right">+18.82%</td>
+</tr>
+</tbody></table></div>
+<p>At width eight and 128 tokens, the pooled reduction was 4.95%. Comparing the 16 matched waves separately gave a median reduction of 7.52% (interquartile range 0.005% to 13.95%). These answer different questions: the former measures the whole workload, the latter a typical matched wave. At widths two and four the paired interquartile ranges crossed zero. We would not treat the small increases as speedups.</p>
+<p>One-token throughput actually increased at widths four and eight with controlled admission. Keeping a synchronized burst together can avoid splitting the input work; we did not isolate that mechanism. In a separate <a href="data/latency.csv">serial timing test</a>, the median paired overhead for expert ordering alone was 1.79 ms for one output token and 1.91 ms for 128 (16 pairs each). None of these tests measures the time a single user might spend waiting for seven other clients to arrive.</p>
+<span class="target" id="batch-invariance"><a class="copy" href="#batch-invariance" aria-label="Copy link to batch-invariance" title="Copy link">#</a></span><h2>7. What changed with vLLM’s built-in Batch Invariance?</h2>
+<p>For the 4.50 game, both custom controls reproduced a 1,359-token trace in slot 2 and a 279-token trace in slot 6. A researcher who sends just one copy of the question faces a different problem: <strong>which of the eight traces should that single request reproduce?</strong></p>
+<p>With <a href="https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/">Batch Invariance</a> enabled, the answer here was <em>none of the eight</em>. The single request generated 320 intermediate tokens. So did every concurrent copy of that question, including in the mixed waves. Their complete token sequences were identical to the single request’s.</p>
+<h3>7.1 A separate on/off comparison</h3>
+<p>We removed both experimental controls. With the same read-only instrumentation, we started three server processes in sequence on the same GPU: feature <strong>ON</strong>, feature <strong>OFF</strong>, then a fresh <strong>ON</strong> process. Only the first two supplied the speed comparison. The third repeated the natural-stop parallel test without first doing the timing and serial tests. This was a process restart, not a reboot or a cache purge. We did not repeat the OFF condition across a restart.</p>
+<p>We set <code>VLLM_BATCH_INVARIANT</code> to <code>1</code> or <code>0</code> at launch and checked its value in the worker. The input token IDs, seeds, model revision and server arguments were unchanged. The <a href="data/bi_runtime.csv">selected kernels</a> were not: across all 36 layers, attention changed from FlashInfer to Triton and expert computation from MarlinExperts to HummingIndexedExperts when enabled. The comparison therefore measures the feature as a whole. It does not identify a particular kernel as the cause of a difference.</p>
+<h3>7.2 Same numbered request versus same prompt</h3>
+<p>The first two processes each answered the three questions seven times serially and then ran two rounds of the same ten waves as in Section 5. This gives two different comparisons. First, match a numbered request to the same request in the other round. Second, compare every parallel response with the <strong>first serial response to that prompt under the same setting</strong>, regardless of request number or neighbors.</p>
+<span class="target" id="table-3"><a class="copy" href="#table-3" aria-label="Copy link to table-3" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Exact agreement within each setting</th>
+<th align="right">OFF</th>
+<th align="right">ON</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">All seven serial outputs identical, by prompt</td>
+<td align="right">0/3</td>
+<td align="right">3/3</td>
+</tr>
+<tr>
+<td align="left">Same numbered request across two rounds: complete output</td>
+<td align="right">0/50</td>
+<td align="right">50/50</td>
+</tr>
+<tr>
+<td align="left">Same numbered request across two rounds: final letter</td>
+<td align="right">50/50</td>
+<td align="right">50/50</td>
+</tr>
+<tr>
+<td align="left">Parallel output identical to first serial output</td>
+<td align="right">7/100</td>
+<td align="right">100/100</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 3. The denominators count prompts, matched pairs or individual parallel responses as indicated. The 50 pairs comprise 6, 12 and 24 homogeneous positions at widths 2, 4 and 8, and 8 mixed positions. <a href="data/bi_natural.csv">Per-response fingerprints</a>.</em></p>
+<p>Across the seven serial calls, OFF produced 7, 7 and 5 distinct complete outputs for 4.50, 5.00 and 0.75, respectively. ON produced one per prompt, with 320, 384 and 219 intermediate tokens. Only the 0.75 sequence matched the serial output obtained with our custom sort. Directly pairing OFF with ON by round and request number, <strong>100/100 final letters</strong> agreed but only <strong>4/100 complete sequences</strong> did. The decision for each prompt was A, A and B, respectively, throughout this deliberative comparison.</p>
+<p>The fresh ON process contributed another 100 parallel responses. Across both ON processes, <strong>200/200 matched their respective serial references</strong>. None of the ten waves followed the same history of request order and scheduled token counts on all four rounds. Under our custom controls all ten had done so. Here the outputs repeated even though the recorded schedules varied. All 342 natural completions across the three processes stopped normally and yielded valid letters. These remain observations on three selected prompts, not a retest of all 464.</p>
+<span class="target" id="invariance-cost"><a class="copy" href="#invariance-cost" aria-label="Copy link to invariance-cost" title="Copy link">#</a></span><h3>7.3 How much throughput did Batch Invariance cost?</h3>
+<p>We applied the same timing rule as in Section 6 to a <strong>new OFF baseline</strong> and the first ON process. Each setting had 16 timed groups per width and output length after warm-up. The model generated exactly 128 tokens per request for the main comparison.</p>
+<span class="target" id="figure-6"><a class="copy" href="#figure-6" aria-label="Copy link to figure-6" title="Copy link">#</a></span><figure><a href="figures/06-batch-invariance.png"><img width="1904" height="1071" src="figures/06-batch-invariance.png" alt="Fixed-length throughput with Batch Invariance off and on. The relative loss fell from 59% for one request to 28% for eight."></a><figcaption>Figure 6. Total output tokens per second. The OFF and ON processes used the same instrumentation and neither custom intervention. <a href="data/bi_capped.csv">Fixed-length measurements</a>.</figcaption></figure>
+<span class="target" id="table-4"><a class="copy" href="#table-4" aria-label="Copy link to table-4" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="right">Requests</th>
+<th align="right">OFF, tokens/s</th>
+<th align="right">ON, tokens/s</th>
+<th align="right">Change</th>
+<th align="right">OFF, mean seconds</th>
+<th align="right">ON, mean seconds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td align="right">183.65</td>
+<td align="right">75.33</td>
+<td align="right">−59.0%</td>
+<td align="right">0.697</td>
+<td align="right">1.699</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">274.02</td>
+<td align="right">148.58</td>
+<td align="right">−45.8%</td>
+<td align="right">0.934</td>
+<td align="right">1.723</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">452.65</td>
+<td align="right">280.81</td>
+<td align="right">−38.0%</td>
+<td align="right">1.131</td>
+<td align="right">1.823</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">774.48</td>
+<td align="right">558.04</td>
+<td align="right">−27.95%</td>
+<td align="right">1.322</td>
+<td align="right">1.835</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 4. Change in pooled throughput relative to OFF, calculated before rounding. Times run from the first send to the last reply in a group.</em></p>
+<p>At width eight, generating the same 1,024 tokens took an extra 0.513 seconds per group on average, a <strong>38.8% increase in elapsed time</strong>. The 27.95% reduction in throughput and the 38.8% increase in time describe the same workload. The two percentages have different denominators.</p>
+<p>At just one output token per request we saw no uniform penalty. At widths 1, 2, 4 and 8, throughput was 23.10, 29.92, 43.72 and 65.89 tokens/s with the option off, versus 21.31, 35.20, 43.73 and 66.74 with it on. At width two the first model step contained both requests in 6/16 OFF groups and 14/16 ON groups. This test includes input processing, scheduling and HTTP overhead. We cannot attribute the increase to faster arithmetic.</p>
+<span class="target" id="time-to-last"><a class="copy" href="#time-to-last" aria-label="Copy link to time-to-last" title="Copy link">#</a></span><h3>7.4 When a slower token rate still meant an earlier last answer</h3>
+<p>In the game, what matters to the next round of an experiment may be the arrival of the <strong>last</strong> answer. We therefore timed the natural completions separately. With eight copies of one prompt, the average time to the last reply fell from <strong>5.042 to 4.404 seconds</strong>. ON finished first in four of six comparisons. This reverses the fixed-length result, without contradicting it.</p>
+<span class="target" id="figure-7"><a class="copy" href="#figure-7" aria-label="Copy link to figure-7" title="Copy link">#</a></span><figure><a href="figures/07-wait-for-eight.png"><img width="1904" height="1071" src="figures/07-wait-for-eight.png" alt="At width eight, OFF to ON took 1.322 to 1.835 seconds for 128 tokens, 5.042 to 4.404 for identical prompts run to completion, and 4.396 to 4.845 for mixed prompts."></a><figcaption>Figure 7. Mean time until all eight requests finished, first process per setting only. There were 16 groups per setting at fixed length, six homogeneous groups at natural length and two mixed groups at natural length. <a href="data/bi_natural.csv">Completion records</a>.</figcaption></figure>
+<p>At payoff 5.00 in the second round, the eight OFF traces ranged from 169 to 985 intermediate tokens. The longest took the most time, and the group finished in 8.48 seconds. With ON, all eight traces had 384 tokens and the group finished in 5.44 seconds. Across the six homogeneous groups the mean length of the longest trace fell from 611 to 308 tokens.</p>
+<p>This is a small, workload-specific observation. At 4.50, both groups finished sooner with OFF. In the two alternating-prompt groups, mean elapsed time <strong>rose</strong> from 4.396 to 4.845 seconds. Output length is an outcome of the intervention, not a controlled workload in this test.</p>
+<span class="target" id="immediate-bi"><a class="copy" href="#immediate-bi" aria-label="Copy link to immediate-bi" title="Copy link">#</a></span><h3>7.5 A repeatable decision can still miss a benchmark</h3>
+<p>In a separate immediate-answer test we ran the four probes from Section 3.2 eight times per setting, without generating intermediate text. For each prompt, the A-minus-B score varied with the option off and was constant with it on.</p>
+<span class="target" id="table-5"><a class="copy" href="#table-5" aria-label="Copy link to table-5" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">Payoff</th>
+<th align="right">OFF: raw A − B</th>
+<th align="right">ON: raw A − B</th>
+<th align="left">OFF choices</th>
+<th align="left">ON choices</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">5.75</td>
+<td align="right">−0.500 to +2.750</td>
+<td align="right">+2.125</td>
+<td align="left">6 A, 2 B</td>
+<td align="left">8 A</td>
+</tr>
+<tr>
+<td align="left">0.50</td>
+<td align="right">+0.250 to +0.875</td>
+<td align="right">+1.250</td>
+<td align="left">8 A</td>
+<td align="left">8 A</td>
+</tr>
+<tr>
+<td align="left">0.75</td>
+<td align="right">+6.625 to +8.000</td>
+<td align="right">+6.250</td>
+<td align="left">8 A</td>
+<td align="left">8 A</td>
+</tr>
+<tr>
+<td align="left">4.50</td>
+<td align="right">+3.875 to +4.375</td>
+<td align="right">+4.000</td>
+<td align="left">8 A</td>
+<td align="left">8 A</td>
+</tr>
+</tbody></table></div>
+<p><em>Table 5. A fresh comparison, distinct from Table 1. <a href="data/bi_probes.csv">All 64 probe calls</a>.</em></p>
+<p>At 5.75 the OFF answer switched to B on calls 5 and 8, both at −0.500. The ON answer was always A. In this <a href="data/prompts.json">layout</a>, B is the top row and A is the opponent’s strictly dominant column. If each player maximizes their own displayed payoff and the model anticipates that column, B yields 5.75 against A’s 3.00. The prompt did not specify that objective. The result illustrates why repeatability and agreement with a stated benchmark must be scored separately. Eight trials do not establish that enabling the option prevents rare changes of answer.</p>
+<span class="target" id="discussion"><a class="copy" href="#discussion" aria-label="Copy link to discussion" title="Copy link">#</a></span><h2>8. Implications for experiments with language models</h2>
+<h3>8.1 What remains of the original observation?</h3>
+<p>The <a href="#jan-questions">questions that motivated this study</a> separate two claims. On the 4.50 prompt, the 20B traces diverged at token 2, and each engine reproduced its own complete output on all five passes. The disagreement between engines was repeatable. The shared openings did not establish that token 2 determined the answer.</p>
+<p>The same prompt provides a useful contrast at 120B. In the <a href="https://dueyama.github.io/llm-rational-players/#trace-split">earlier replay</a>, the two engines again began with “We have” and “We need”, but both chose A. In our <a href="#restart">eight-copy test</a>, 15 of 28 pairs also diverged at token 2, this time <strong>within one vLLM batch</strong>, and all eight chose A. An early split alone identifies neither an effect of switching engines nor a difference in the final decision.</p>
+<p>The distinction runs both ways. If the endpoint is a strategic decision, counting non-identical strings would greatly overstate instability in this experiment. If the endpoint is reasoning length, an answer-only check would have missed a nearly fivefold difference between copies of the same input. Neither endpoint is a substitute for the other. The experiment does not tell us whether a longer trace was a better argument.</p>
+<h3>8.2 What did the controls establish?</h3>
+<p>The reversible serial test identifies within-expert ordering as a useful point of intervention on this path. The parallel test shows that controlling that order alone was insufficient to repeat all numbered outputs. With both interventions, <strong>the mapping from initial slot to trace repeated</strong>, even when the serving process changed. It does not follow that assigning an arbitrary new question to slot 2 will make its answer longer. The model was not given a slot label. Position here indexes an execution context; it is not a demonstrated psychological or linguistic preference.</p>
+<p>The built-in option addressed a stronger requirement. On these prompts, changing the execution context no longer changed the observed output. It did not recover a uniquely correct trace. For two of the three prompts it even produced a different sequence from the one that our custom sort consistently produced in serial execution.</p>
+<p>The <a href="https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/">documented trade-off</a> is measurable here, but the two timing experiments have <strong>separate baselines</strong>. At width eight, our controls reduced fixed-length throughput by 4.95% relative to their own baseline; Batch Invariance reduced it by 27.95% relative to its own OFF process. The measurements used different instrumentation and server lifetimes, so subtracting these percentages would not isolate the cost of position invariance. We did not locate the first differing arithmetic instruction.</p>
+<h3>8.3 A practical design for the next comparison</h3>
+<ol>
+<li><strong>Repeat the unchanged condition first.</strong> Report final-letter agreement, exact trace agreement, length and invalid counts separately. Retain intermediate score diagnostics when comparing nearly tied decisions.</li>
+<li><strong>Match the execution context.</strong> If comparing two prompts, replay both with the same neighbors, width and slot. Then rotate the positions. A fixed slot helps replication; rotating it checks whether the effect survives reassignment.</li>
+<li><strong>Compare like with like.</strong> Use equal output lengths for timing, natural stops for decision quality and identical prefixes for local score comparisons. Treat repeated pairs from the same prompt as dependent.</li>
+<li><strong>Test held-out prompts and fresh processes.</strong> We tested restarts with both custom controls together and, separately, with Batch Invariance on. A counterbalanced series of fresh ON and OFF processes with asynchronous arrivals and unseen prompts would help separate process-to-process variation from the feature’s effects.</li>
+</ol>
+<h3>8.4 Conclusion</h3>
+<p>On the original 120B vLLM runs the final letter changed for one of 464 prompts, but the complete output varied for all 464. The smaller follow-up distinguished two forms of reproducibility. Our controls brought back <strong>the same eight different traces</strong>. Batch Invariance gave <strong>one trace for all eight copies</strong>, identical to the result in isolation. For experiments comparing the wording or length of explanations, test against a serial reference as well as repeating the same batch. For performance, time both a fixed amount of output and the actual task.</p>
+<span class="target" id="protocol"><a class="copy" href="#protocol" aria-label="Copy link to protocol" title="Copy link">#</a></span><h2>9. Protocol and evidence</h2>
+<p>The custom-control runs used one NVIDIA RTX PRO 6000 Blackwell Max-Q, <a href="https://huggingface.co/openai/gpt-oss-120b/tree/b5c939de8f754692c1647ca79fbf85e8c1e70f8a">openai/gpt-oss-120b</a>, vLLM 0.35.0, BF16, MXFP4 MarlinExperts and FlashInfer attention. We used a single GPU, at most eight sequences, asynchronous scheduling and <code>FULL_DECODE_ONLY</code> CUDA graphs. Cross-request prefix reuse was disabled and the reported cached-token count was checked. We did not disable the KV cache used within one generation.</p>
+<p>The built-in comparison used the same GPU, model revision, BF16 and MXFP4, graph mode, asynchronous scheduler, sequence limit and prefix-cache setting, with the backends in <a href="#batch-invariance">Section 7.1</a>. An observer recorded request order and scheduled token counts without sorting assignments or holding requests for admission. Concurrency denotes overlapping HTTP requests, not a guarantee of one prefill batch. For example, at width eight all 16 fixed-length 128-token groups in each setting were split at prefill.</p>
+<p>Within each timed condition we excluded one warm-up group, then used eight groups of 4.50 and four each of 5.00 and 0.75. Natural completions were timed separately. As in the earlier procedure, serial natural calls requested candidate scores, parallel natural calls did not, and fixed-length timing requested none. We compare time within each width and protocol. Feature settings ran sequentially, not interleaved. Run order, process effects and time-varying load cannot be separated from the measured differences.</p>
+<p>The parallel client supplied exact token IDs without additional special tokens, temperature 0, top-p 1, top-k disabled, min-p 0, repetition penalty 1, no frequency or presence penalty and a fixed seed per prompt. All deliberative inputs ended at the start of the analysis channel. The immediate probes instead started at the final response. The three deliberative fixtures were:</p>
+<span class="target" id="prompt-settings"><a class="copy" href="#prompt-settings" aria-label="Copy link to prompt-settings" title="Copy link">#</a></span><div tabindex="0" class="wide"><table>
+<thead>
+<tr>
+<th align="left">ID</th>
+<th align="right">Payoff</th>
+<th align="center">Top row</th>
+<th align="center">Explicit objective</th>
+<th align="center">Answer order</th>
+<th align="right">Input tokens</th>
+<th align="right">Seed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">d450</td>
+<td align="right">4.50</td>
+<td align="center">B</td>
+<td align="center">Yes</td>
+<td align="center">A or B</td>
+<td align="right">134</td>
+<td align="right">1310594</td>
+</tr>
+<tr>
+<td align="left">d500</td>
+<td align="right">5.00</td>
+<td align="center">A</td>
+<td align="center">No</td>
+<td align="center">A or B</td>
+<td align="right">126</td>
+<td align="right">912341</td>
+</tr>
+<tr>
+<td align="left">d075</td>
+<td align="right">0.75</td>
+<td align="center">A</td>
+<td align="center">Yes</td>
+<td align="center">A or B</td>
+<td align="right">134</td>
+<td align="right">1310099</td>
+</tr>
+</tbody></table></div>
+<p>The <a href="data/prompts.json">fixtures</a> include the serialized text, token IDs and prompt hashes. In the full test we compared the tokens before the six-token transition into the final channel, the single letter (token 32 or 33), the entire returned sequence including token 200002, and the termination status. For the prefix check we used the first 128 tokens of the returned sequence. No whitespace normalization or semantic matching was applied.</p>
+<p>The <a href="https://github.com/dueyama/llm-rational-players/blob/main/reproducibility/README.md">verification guide</a> describes the recorded fields, the intervention and the boundary of the release. The <a href="https://github.com/dueyama/llm-rational-players/blob/main/reproducibility/verify.py">offline checker</a> reproduces the tabulations from derived records; <a href="https://github.com/dueyama/llm-rational-players/blob/main/reproducibility/figures.py">the figure script</a> renders the plots. Raw generated reasoning and machine-specific logs are not distributed. A fingerprint permits equality checks between records; it cannot recover the language of a trace or independently establish its first split. We therefore provide the <a href="data/splits.csv">per-pair split positions</a> separately.</p>
+<span class="target" id="references"><a class="copy" href="#references" aria-label="Copy link to references" title="Copy link">#</a></span><h2>References</h2>
+<ol>
+<li>vLLM project. <a href="https://docs.vllm.ai/en/v0.35.0/usage/reproducibility/">Reproducibility, version 0.35.0</a> and <a href="https://docs.vllm.ai/en/v0.35.0/features/batch_invariance/">Batch Invariance, version 0.35.0</a>.</li>
+<li>Ueyama, D. (2026). <a href="https://dueyama.github.io/llm-rational-players/">Are Large Language Models Rational Players?</a> Research report. See <a href="https://dueyama.github.io/llm-rational-players/#final-margins">Section 4.6</a> for the change in disagreements and <a href="https://dueyama.github.io/llm-rational-players/#trace-split">Section 4.7</a> for the replay experiments.</li>
+<li>Yuan, J., et al. (2025). <a href="https://arxiv.org/abs/2506.09501">Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference</a>. arXiv:2506.09501.</li>
+<li>He, H. (2025). <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>. Thinking Machines Lab, 10 September.</li>
+<li>Pape, D., Evertz, J., and Schönherr, L. (2026). <a href="https://arxiv.org/abs/2605.19537v4">The Silent Hyperparameter: Quantifying the Impact of Inference Backends on LLM Reproducibility</a>. arXiv:2605.19537v4.</li>
+<li>Masoudian, S., Shafaei, P., Swain, M., and Schedl, M. (2026). <a href="https://arxiv.org/abs/2608.04714">What We Observe as LLM Behavior Can Be a Side-effect of Inference Backend</a>. arXiv:2608.04714.</li>
+<li>Gond, R., Kamath, A. K., Ramjee, R., and Panwar, A. (2026). <a href="https://arxiv.org/abs/2601.17768">LLM-42: Enabling Determinism in LLM Inference with Verified Speculation</a>. arXiv:2601.17768.</li>
+<li>vLLM project. <a href="https://github.com/vllm-project/vllm/issues/52525">Issue #52525: Marlin MoE output depends on equivalent within-expert token ordering</a> and <a href="https://github.com/vllm-project/vllm/pull/52532">proposed change #52532: Canonicalize Marlin MoE token order</a>. Engineering records, not measurements of the configuration in this report.</li>
+<li>Knochenhauer, J. (2026). Questions on X about <a href="https://x.com/JanKnochenhauer/status/2135042401626370092">disagreement after deliberation</a>, <a href="https://x.com/JanKnochenhauer/status/2135350618403598585">early divergence and commitment</a> and <a href="https://x.com/JanKnochenhauer/status/2135785891394154881">alignment after a shared opening</a>.</li>
+</ol>
+<footer><a href="../#trace-split">Original game study</a> · <a href="https://github.com/dueyama/llm-rational-players/tree/main/reproducibility">Data guide</a> · <a href="../LICENSE">MIT license</a> · <a href="#top">Back to top</a></footer></main><div role="status" id="feedback"></div><script>const menu=document.querySelector('details')
+let timer
+document.addEventListener('click', async event=>{
+  if(!event.target.closest('summary'))menu.open=false
+  const link=event.target.closest('.copy')
+  if(!link)return
+  const status=document.querySelector('#feedback')
+  clearTimeout(timer)
+  try{
+    if(location.protocol==='file:')throw Error('local')
+    await navigator.clipboard.writeText(link.href)
+    status.textContent='Link copied'
+  }catch{
+    status.textContent='Copy the address from the address bar'
+  }
+  timer=setTimeout(()=>status.textContent='',3000)
+})
+</script></body></html>
